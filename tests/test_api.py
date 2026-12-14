@@ -1,4 +1,4 @@
-"""FastAPI integration tests for the 6-Project AI Portfolio Hub and pilot telemetry."""
+"""FastAPI integration tests for the 6-Project AI Portfolio Hub and dedicated pages."""
 
 from pathlib import Path
 from fastapi.testclient import TestClient
@@ -12,8 +12,9 @@ def test_end_to_end_copilot_api_and_pilot_metrics(tmp_path: Path):
 
     assert client.get("/health").status_code == 200
     html = client.get("/").text
-    assert "Nishanth's AI Engineering Portfolio" in html
-    assert "NFL Game Winner Predictor" in html
+    assert "AI Engineering Portfolio: 6 Live Projects" in html
+    assert "by Nishanth" in html
+    assert 'href="/nfl"' in html
 
     ask_resp = client.post(
         "/api/ask",
@@ -34,7 +35,6 @@ def test_end_to_end_copilot_api_and_pilot_metrics(tmp_path: Path):
     )
     assert fb_resp.status_code == 200
 
-    # Trigger rate limit on 4th request for same user
     client.post("/api/ask", json={"user_id": "pilot-alice", "query": "Warehouse SLA?"})
     client.post("/api/ask", json={"user_id": "pilot-alice", "query": "Refund policy?"})
     limited = client.post("/api/ask", json={"user_id": "pilot-alice", "query": "Extra call"})
@@ -44,6 +44,25 @@ def test_end_to_end_copilot_api_and_pilot_metrics(tmp_path: Path):
     assert metrics["active_pilot_users"] == 1
     assert metrics["total_requests"] == 3
     assert metrics["helpful_rate"] == 1.0
+
+    recent = client.get("/api/telemetry/recent").json()
+    assert len(recent) == 3
+
+
+def test_all_six_dedicated_pages_render(tmp_path: Path):
+    app = create_app(db_path=tmp_path / "pages_telemetry.db")
+    client = TestClient(app)
+    for route, expected in [
+        ("/nfl", "NFL Game Winner Predictor"),
+        ("/rag", "Document Q&amp;A with Proof"),
+        ("/agent", "Multi-Step AI Assistant"),
+        ("/lora", "Fine-Tuned Ticket Sorter"),
+        ("/mcp", "Safe AI Database Bridge"),
+        ("/telemetry", "Pilot Telemetry"),
+    ]:
+        resp = client.get(route)
+        assert resp.status_code == 200
+        assert expected in resp.text
 
 
 def test_interactive_demo_endpoints(tmp_path: Path):

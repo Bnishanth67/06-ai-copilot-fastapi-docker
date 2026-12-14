@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
-from typing import Dict
+from typing import Dict, List
 
 
 class TelemetryStore:
@@ -69,3 +69,26 @@ class TelemetryStore:
             "feedback_submissions": int(fb_row[0]),
             "helpful_rate": round(float(fb_row[1]), 4),
         }
+
+    def get_recent_logs(self, limit: int = 15) -> List[Dict[str, object]]:
+        rows = self.conn.execute(
+            """
+            SELECT r.user_id, r.query, r.latency_ms, f.helpful, COALESCE(f.comment, ''), r.created_at
+            FROM requests_log r
+            LEFT JOIN feedback_log f ON r.request_id = f.request_id
+            ORDER BY r.created_at DESC, r.rowid DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+        return [
+            {
+                "user_id": row[0],
+                "query": row[1],
+                "latency_ms": round(float(row[2]), 2),
+                "helpful": None if row[3] is None else bool(row[3]),
+                "comment": row[4],
+                "created_at": row[5],
+            }
+            for row in rows
+        ]
