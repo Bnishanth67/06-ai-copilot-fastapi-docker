@@ -1,0 +1,154 @@
+[
+  {
+    "doc_id": "api_rate_limits",
+    "chunk_id": "c01",
+    "citation": "api_rate_limits:c01",
+    "source_title": "Public API Rate Limiting & Auth Specification",
+    "section": "Overview",
+    "text": "# Public API Rate Limiting & Auth Specification"
+  },
+  {
+    "doc_id": "api_rate_limits",
+    "chunk_id": "c02",
+    "citation": "api_rate_limits:c02",
+    "source_title": "Public API Rate Limiting & Auth Specification",
+    "section": "Token Bucket Tiers",
+    "text": "## Token Bucket Tiers\nStandard tier clients are capped at 100 requests per minute with a burst of 20. Enterprise tier clients receive 1,200 requests per minute and dedicated webhook retries."
+  },
+  {
+    "doc_id": "api_rate_limits",
+    "chunk_id": "c03",
+    "citation": "api_rate_limits:c03",
+    "source_title": "Public API Rate Limiting & Auth Specification",
+    "section": "Retry & Backoff Behavior",
+    "text": "## Retry & Backoff Behavior\nClients receiving HTTP 429 Too Many Requests must honor the `Retry-After` header and use exponential backoff with jitter starting at 500 ms."
+  },
+  {
+    "doc_id": "cicd_deployment",
+    "chunk_id": "c01",
+    "citation": "cicd_deployment:c01",
+    "source_title": "CI/CD & Container Deployment Standards",
+    "section": "Overview",
+    "text": "# CI/CD & Container Deployment Standards"
+  },
+  {
+    "doc_id": "cicd_deployment",
+    "chunk_id": "c02",
+    "citation": "cicd_deployment:c02",
+    "source_title": "CI/CD & Container Deployment Standards",
+    "section": "Container Hardening",
+    "text": "## Container Hardening\nAll production microservices must ship as multi-stage Docker images running as a non-root user, exposing `/health` and `/metrics` endpoints on port 8000."
+  },
+  {
+    "doc_id": "cicd_deployment",
+    "chunk_id": "c03",
+    "citation": "cicd_deployment:c03",
+    "source_title": "CI/CD & Container Deployment Standards",
+    "section": "Release Gates",
+    "text": "## Release Gates\nPull requests cannot merge to `main` unless `pytest` unit tests pass with at least 80% coverage, ruff linting reports zero errors, and a staging smoke test succeeds."
+  },
+  {
+    "doc_id": "incident_runbook",
+    "chunk_id": "c01",
+    "citation": "incident_runbook:c01",
+    "source_title": "Production Incident Response Runbook",
+    "section": "Overview",
+    "text": "# Production Incident Response Runbook"
+  },
+  {
+    "doc_id": "incident_runbook",
+    "chunk_id": "c02",
+    "citation": "incident_runbook:c02",
+    "source_title": "Production Incident Response Runbook",
+    "section": "Severity Levels & Response SLAs",
+    "text": "## Severity Levels & Response SLAs\nP1 incidents (complete service outage or data breach) require acknowledgement within 15 minutes and a public status update every 30 minutes. P2 incidents (degraded latency above 2,000 ms or partial pipeline failure) require acknowledgement within 60 minutes."
+  },
+  {
+    "doc_id": "incident_runbook",
+    "chunk_id": "c03",
+    "citation": "incident_runbook:c03",
+    "source_title": "Production Incident Response Runbook",
+    "section": "Escalation & Postmortem Policy",
+    "text": "## Escalation & Postmortem Policy\nAny P1 incident lasting longer than 30 minutes must be escalated to the On-Call Engineering Director. Blameless postmortems must be published within 48 hours of resolution with concrete remediation tickets."
+  },
+  {
+    "doc_id": "pii_compliance",
+    "chunk_id": "c01",
+    "citation": "pii_compliance:c01",
+    "source_title": "PII Handling & Data Compliance Policy",
+    "section": "Overview",
+    "text": "# PII Handling & Data Compliance Policy"
+  },
+  {
+    "doc_id": "pii_compliance",
+    "chunk_id": "c02",
+    "citation": "pii_compliance:c02",
+    "source_title": "PII Handling & Data Compliance Policy",
+    "section": "Restricted Identifiers",
+    "text": "## Restricted Identifiers\nSocial Security Numbers, payment card PANs, and raw bank routing numbers are classified as Restricted PII. They must never be logged in application stdout, stored in analytics marts, or sent to external LLM APIs."
+  },
+  {
+    "doc_id": "pii_compliance",
+    "chunk_id": "c03",
+    "citation": "pii_compliance:c03",
+    "source_title": "PII Handling & Data Compliance Policy",
+    "section": "Retention & Deletion",
+    "text": "## Retention & Deletion\nCustomer support transcripts are masked after 90 days and purged after 3 years unless a legal hold is active. Access to unmasked staging tables requires quarterly IAM approval."
+  },
+  {
+    "doc_id": "refund_escalation",
+    "chunk_id": "c01",
+    "citation": "refund_escalation:c01",
+    "source_title": "Customer Refund & Billing Escalation Policy",
+    "section": "Overview",
+    "text": "# Customer Refund & Billing Escalation Policy"
+  },
+  {
+    "doc_id": "refund_escalation",
+    "chunk_id": "c02",
+    "citation": "refund_escalation:c02",
+    "source_title": "Customer Refund & Billing Escalation Policy",
+    "section": "Automated Refund Thresholds",
+    "text": "## Automated Refund Thresholds\nSupport agents may issue instant refunds up to $250 without manager approval for duplicate charges or verified service outages. Requests between $250 and $1,500 require Team Lead sign-off."
+  },
+  {
+    "doc_id": "refund_escalation",
+    "chunk_id": "c03",
+    "citation": "refund_escalation:c03",
+    "source_title": "Customer Refund & Billing Escalation Policy",
+    "section": "Chargeback & Dispute SLA",
+    "text": "## Chargeback & Dispute SLA\nBilling disputes flagged by payment processors must be answered with invoice evidence within 5 business days to avoid automatic dispute loss."
+  },
+  {
+    "doc_id": "warehouse_sla",
+    "chunk_id": "c01",
+    "citation": "warehouse_sla:c01",
+    "source_title": "Enterprise Data Warehouse SLA & Query Governance",
+    "section": "Overview",
+    "text": "# Enterprise Data Warehouse SLA & Query Governance"
+  },
+  {
+    "doc_id": "warehouse_sla",
+    "chunk_id": "c02",
+    "citation": "warehouse_sla:c02",
+    "source_title": "Enterprise Data Warehouse SLA & Query Governance",
+    "section": "Refresh Schedule & Freshness",
+    "text": "## Refresh Schedule & Freshness\nCore dimensional models in Snowflake refresh every 15 minutes during business hours (06:00-22:00 EST) and hourly overnight. Finance reconciliation tables finalize by 05:30 EST daily."
+  },
+  {
+    "doc_id": "warehouse_sla",
+    "chunk_id": "c03",
+    "citation": "warehouse_sla:c03",
+    "source_title": "Enterprise Data Warehouse SLA & Query Governance",
+    "section": "Query Timeouts & Compute Guardrails",
+    "text": "## Query Timeouts & Compute Guardrails\nInteractive BI dashboard queries on the `BI_WH` warehouse have a hard 45-second timeout. Ad-hoc analytical queries on `ANALYTICS_WH` time out after 300 seconds and must include a `LIMIT` clause when exploring raw event tables."
+  },
+  {
+    "doc_id": "warehouse_sla",
+    "chunk_id": "c04",
+    "citation": "warehouse_sla:c04",
+    "source_title": "Enterprise Data Warehouse SLA & Query Governance",
+    "section": "Schema & Metric Ownership",
+    "text": "## Schema & Metric Ownership\nEvery certified KPI in the semantic layer requires an assigned data owner, a dbt test for uniqueness and non-null keys, and documented SQL logic in the governance catalog."
+  }
+]

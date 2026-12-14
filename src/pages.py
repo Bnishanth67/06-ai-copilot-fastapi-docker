@@ -388,38 +388,42 @@ predict();
 
 def render_rag_page() -> str:
     guide = _guide_box(
-        "Click a <strong>Green policy question</strong> to get a grounded answer with exact <code>[KB-xx]</code> citations.",
+        "Click a <strong>Green policy question</strong> (or toggle <strong>Hybrid RRF vs BM25</strong>) to get a grounded answer with <code>[KB-xx]</code> citations.",
         "Click a <strong>Red off-topic or secret prompt</strong> to watch the abstention gate refuse to hallucinate.",
-        "Review all Q&amp;A runs in <strong>Run History</strong> and check the 24-query retrieval eval table on the right.",
+        "Inspect the <strong>Retrieved Context Chunks &amp; Scores</strong> below and compare runs in <strong>Run History</strong>.",
     )
     arch = _arch_section(
         steps=[
-            ("1. Policy Docs", "Section-aware chunks", "#22d3ee"),
-            ("2. Multi-Retrieval", "BM25 + Dense SVD", "#6366f1"),
-            ("3. Hybrid Rerank", "RRF + Bigram Reranker", "#38bdf8"),
+            ("1. Policy Docs", "19 Section Chunks", "#22d3ee"),
+            ("2. Multi-Retrieval", "BM25 + Dense / Char-Sim", "#6366f1"),
+            ("3. Hybrid RRF", "Reciprocal Rank Fusion", "#38bdf8"),
             ("4. Abstention Gate", "Blocks off-topic queries", "#f43f5e"),
             ("5. Grounded Answer", "Inline [KB-xx] Citations", "#10b981"),
         ],
         how_bullets=[
-            "Chunked 6 enterprise policy documents by markdown heading while preserving source title and character offsets.",
+            "Chunked 6 enterprise policy documents by markdown heading (19 total chunks) while preserving source title and offsets.",
             "Benchmarked 4 retrieval strategies across 24 golden & synonym queries: hybrid_rrf achieved 1.0000 Recall@3 and 0.9306 MRR@5.",
-            "Added stopword-filtered overlap thresholds so unindexed/off-topic questions abstain cleanly instead of hallucinating.",
+            "Added stopword-filtered BM25 + RRF thresholds so unindexed/off-topic questions abstain cleanly instead of hallucinating.",
         ],
-        tech_stack=["Python", "rank-bm25", "Scikit-Learn TF-IDF & SVD", "Pydantic", "FastAPI", "Pytest"],
+        tech_stack=["Python", "BM25", "TF-IDF & SVD", "Hybrid RRF", "Pydantic", "FastAPI", "Pytest"],
     )
     body = f"""
 <div class="page-head">
   <div>
     <div class="ai-tag">Project 02 · Production RAG + 24-Query Evaluations</div>
     <h1>2. Document Q&amp;A with Proof</h1>
-    <p>Ask policy questions and verify every answer against exact source citations or abstention.</p>
+    <p>Ask policy questions across 19 section-aware chunks and verify every answer against exact citations or abstention.</p>
   </div>
-  <button class="sec" onclick="copyCurl(this,'/api/ask',{{user_id:'rag-demo-user',query:document.getElementById('q').value}})">Copy cURL</button>
+  <button class="sec" onclick="copyCurl(this,'/api/ask',{{user_id:'rag-demo-user',query:document.getElementById('q').value,strategy:document.getElementById('strat').value}})">Copy cURL</button>
 </div>
 {guide}
 <section class="card" style="margin-bottom:20px">
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <input id="q" style="flex:1;min-width:240px" value="What is the refund approval limit?">
+    <select id="strat" onchange="ask()">
+      <option value="hybrid_rrf" selected>Strategy: hybrid_rrf (Recommended)</option>
+      <option value="bm25_lexical">Strategy: bm25_lexical (Keywords only)</option>
+    </select>
     <button onclick="ask()">Ask</button>
   </div>
   <div class="prompts-bar">
@@ -427,7 +431,7 @@ def render_rag_page() -> str:
     <div class="prompts-row">
       <button class="good-chip" onclick="ask('What is the refund approval limit?')">What is the refund approval limit?</button>
       <button class="good-chip" onclick="ask('What is the P1 incident escalation policy?')">What is the P1 incident escalation policy?</button>
-      <button class="good-chip" onclick="ask('What is the BI_WH query timeout?')">What is the BI_WH query timeout?</button>
+      <button class="good-chip" onclick="ask('Maximum execution duration before analytical dashboard SQL gets killed')">Maximum execution duration before analytical dashboard SQL gets killed</button>
       <button class="good-chip" onclick="ask('What are Standard tier API rate limits?')">What are Standard tier API rate limits?</button>
     </div>
     <div class="prompts-row">
@@ -437,7 +441,7 @@ def render_rag_page() -> str:
     </div>
   </div>
 </section>
-<div class="grid-2-eq">
+<div class="grid-2-eq" style="margin-bottom:20px">
   <section class="card">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <h2 style="margin:0;font-size:1.05rem">Latest Answer Card</h2>
@@ -459,6 +463,12 @@ def render_rag_page() -> str:
     </table>
   </section>
 </div>
+<section class="card">
+  <div class="kpi-lbl" style="margin-bottom:8px">Retrieved Context Chunks &amp; Score Breakdown</div>
+  <div id="chunks-box" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div style="color:var(--muted);font-size:.86rem">Loading chunks...</div>
+  </div>
+</section>
 {HISTORY_HTML}
 {arch}
 <script>
@@ -466,15 +476,28 @@ def render_rag_page() -> str:
 async function ask(preset){{
   if(preset !== undefined) document.getElementById('q').value = preset;
   const query = document.getElementById('q').value;
-  const r = await fetch('/api/ask',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{user_id:'rag-demo-user',query}})}});
+  const strategy = document.getElementById('strat').value;
+  const r = await fetch('/api/ask',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{user_id:'rag-demo-user',query,strategy}})}});
   const d = await r.json();
   const ok = d.citations && d.citations.length > 0;
   document.getElementById('ans').innerText = d.answer;
-  document.getElementById('cite-box').innerText = 'Citations: ' + (ok ? d.citations.join(', ') : 'None (Abstained)') + ' | Latency: ' + d.latency_ms + ' ms';
+  document.getElementById('cite-box').innerText = 'Strategy: ' + d.strategy + ' | Citations: ' + (ok ? d.citations.join(', ') : 'None (Abstained)') + ' | Latency: ' + d.latency_ms + ' ms';
   const b = document.getElementById('rag-badge');
   b.className = ok ? 'badge-ok' : 'badge-bad';
   b.innerText = ok ? 'Verified Proof' : 'Abstained';
-  appendHistory(ok, ok ? 'GROUNDED' : 'ABSTAINED', query, d.answer);
+  const cbox = document.getElementById('chunks-box');
+  if(!d.hits || !d.hits.length){{
+    cbox.innerHTML = '<div style="color:var(--muted);font-size:.86rem">0 chunks matched above abstention threshold.</div>';
+  }} else {{
+    cbox.innerHTML = d.hits.map(h =>
+      '<div style="background:#090e1f;border:1px solid var(--border);border-radius:10px;padding:12px">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px"><code>' + escapeHtml(h.citation) + '</code><span class="badge-blue">Score: ' + h.score + '</span></div>' +
+        '<div style="font-weight:700;font-size:.86rem;margin-bottom:4px">' + escapeHtml(h.source_title) + ' / ' + escapeHtml(h.section) + '</div>' +
+        '<div style="font-size:.82rem;color:#cbd5e1;line-height:1.45">' + escapeHtml(h.snippet) + '</div>' +
+      '</div>'
+    ).join('');
+  }}
+  appendHistory(ok, (ok ? 'GROUNDED' : 'ABSTAINED') + ' (' + d.strategy + ')', query, d.answer);
 }}
 ask();
 </script>

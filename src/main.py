@@ -34,12 +34,15 @@ from src.telemetry import TelemetryStore
 class AskRequest(BaseModel):
     user_id: str = Field(..., min_length=1, max_length=64)
     query: str = Field(..., min_length=3, max_length=500)
+    strategy: str = Field(default="hybrid_rrf")
 
 
 class AskResponse(BaseModel):
     request_id: str
     answer: str
     citations: List[str]
+    strategy: str = "hybrid_rrf"
+    hits: List[dict] = Field(default_factory=list)
     latency_ms: float
     cost_usd: float
 
@@ -289,7 +292,7 @@ def create_app(
             raise HTTPException(status_code=429, detail=str(exc))
 
         t0 = time.perf_counter()
-        result = answer_copilot_query(req.query)
+        result = answer_copilot_query(req.query, strategy=req.strategy)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         request_id = str(uuid.uuid4())
         store.log_request(
@@ -303,6 +306,8 @@ def create_app(
             request_id=request_id,
             answer=str(result["answer"]),
             citations=list(result["citations"]),
+            strategy=str(result.get("strategy", req.strategy)),
+            hits=list(result.get("hits", [])),
             latency_ms=latency_ms,
             cost_usd=float(result["cost_usd"]),
         )

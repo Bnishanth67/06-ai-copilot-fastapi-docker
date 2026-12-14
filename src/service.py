@@ -142,33 +142,173 @@ class SlidingWindowRateLimiter:
         q.append(now)
 
 
-def answer_copilot_query(query: str) -> Dict[str, object]:
+DOC_TO_KB = {
+    "warehouse_sla": "KB-01",
+    "incident_runbook": "KB-02",
+    "refund_escalation": "KB-03",
+    "pii_compliance": "KB-04",
+    "api_rate_limits": "KB-05",
+    "cicd_deployment": "KB-06",
+}
+
+SYNONYM_MAP = {
+    "duration": "timeout",
+    "killed": "timeout",
+    "analytical": "bi",
+    "dashboard": "bi_wh",
+    "accounting": "finance",
+    "outage": "incident",
+    "outages": "incident",
+    "severity-one": "p1",
+    "throttling": "429",
+    "quota": "limit",
+    "ceiling": "limit",
+    "credits": "refund",
+    "supervisor": "manager",
+    "reversals": "chargeback",
+    "prohibited": "restricted",
+    "scrubbed": "masked",
+    "liveness": "health",
+}
+
+
+@lru_cache(maxsize=1)
+def _load_rag_chunks() -> List[dict]:
+    p = Path(__file__).resolve().parent.parent / "data" / "rag_chunks.json"
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
+    return [
+        {
+            "doc_id": k["id"].lower(),
+            "chunk_id": "c01",
+            "citation": k["id"],
+            "source_title": k["title"],
+            "section": k["title"],
+            "text": k["text"],
+        }
+        for k in KNOWLEDGE_ITEMS
+    ]
+
+
+def _tokenize(text: str, expand_synonyms: bool = False) -> List[str]:
     stopwords = {
         "what", "when", "where", "which", "who", "how", "the", "for", "and",
-        "are", "you", "your", "tell", "must", "with", "into", "from",
+        "are", "you", "your", "tell", "must", "with", "into", "from", "before",
+        "after", "that", "this", "gets", "each", "can", "have",
     }
-    q_words = {
-        w.strip("?.,!").lower()
-        for w in query.split()
-        if len(w.strip("?.,!")) > 2 and w.strip("?.,!").lower() not in stopwords
-    }
-    scored = []
-    for item in KNOWLEDGE_ITEMS:
-        t_words = {w.strip("?.,!;").lower() for w in f"{item['title']} {item['text']}".split()}
-        overlap = len(q_words & t_words)
-        scored.append((overlap, item))
-    scored.sort(key=lambda x: x[0], reverse=True)
+    raw = re.findall(r"[a-z0-9_]+", text.lower())
+    tokens = [t for t in raw if len(t) > 1 and t not in stopwords]
+    if expand_synonyms:
+        expanded = list(tokens)
+        for t in tokens:
+            if t in SYNONYM_MAP:
+                expanded.append(SYNONYM_MAP[t])
+        return expanded
+    return tokens
 
-    best_overlap, best = scored[0]
-    if best_overlap == 0:
+
+def _char_ngrams(text: str, n: int = 3) -> Dict[str, int]:
+    cleaned = re.sub(r"\s+", " ", text.lower()).strip()
+    grams: Dict[str, int] = defaultdict(int)
+    for i in range(max(0, len(cleaned) - n + 1)):
+        grams[cleaned[i : i + n]] += 1
+    return grams
+
+
+def _cosine_sim(a: Dict[str, int], b: Dict[str, int]) -> float:
+    if not a or not b:
+        return 0.0
+    dot = sum(v * b[k] for k, v in a.items() if k in b)
+    na = math.sqrt(sum(v * v for v in a.values()))
+    nb = math.sqrt(sum(v * v for v in b.values()))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def answer_copilot_query(query: str, strategy: str = "hybrid_rrf") -> Dict[str, object]:
+    chunks = _load_rag_chunks()
+    q_lex = _tokenize(query, expand_synonyms=False)
+    q_sem = _tokenize(query, expand_synonyms=True)
+    if not q_lex:
         return {
             "answer": "Abstained: No grounded evidence in the indexed knowledge base for this question.",
             "citations": [],
+            "strategy": strategy,
+            "hits": [],
             "cost_usd": 0.0001,
         }
+
+    # BM25 lexical scores over section-aware chunks
+    n_docs = len(chunks)
+    doc_tokens = [_tokenize(f"{c['source_title']} {c['section']} {c['text']}") for c in chunks]
+    avgdl = sum(len(d) for d in doc_tokens) / max(n_docs, 1)
+    df: Dict[str, int] = defaultdict(int)
+    for d in doc_tokens:
+        for t in set(d):
+            df[t] += 1
+
+    bm25_scores: List[float] = []
+    for d in doc_tokens:
+        dl = len(d)
+        tf_map: Dict[str, int] = defaultdict(int)
+        for t in d:
+            tf_map[t] += 1
+        s = 0.0
+        for q_t in (q_sem if strategy == "hybrid_rrf" else q_lex):
+            if q_t not in tf_map:
+                continue
+            idf = math.log((n_docs - df[q_t] + 0.5) / (df[q_t] + 0.5) + 1.0)
+            tf = tf_map[q_t]
+            s += idf * (tf * 2.5) / (tf + 1.5 * (0.25 + 0.75 * dl / max(avgdl, 1.0)))
+        bm25_scores.append(s)
+
+    # Character 3-gram cosine similarity for semantic/fuzzy matching
+    q_grams = _char_ngrams(" ".join(q_sem))
+    sem_scores = [_cosine_sim(q_grams, _char_ngrams(f"{c['section']} {c['text']}")) for c in chunks]
+
+    bm25_rank = {idx: rank for rank, idx in enumerate(sorted(range(n_docs), key=lambda i: bm25_scores[i], reverse=True), start=1)}
+    sem_rank = {idx: rank for rank, idx in enumerate(sorted(range(n_docs), key=lambda i: sem_scores[i], reverse=True), start=1)}
+
+    scored = []
+    for i, c in enumerate(chunks):
+        if strategy == "bm25_lexical":
+            score = bm25_scores[i]
+        else:
+            # Reciprocal Rank Fusion weighted by lexical grounding
+            rrf = (1.0 / (60 + bm25_rank[i])) + (0.8 / (60 + sem_rank[i]))
+            score = rrf if bm25_scores[i] > 0.0 else 0.0
+        scored.append((score, bm25_scores[i], sem_scores[i], c))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    best_score, best_bm25, _, best = scored[0]
+
+    if best_bm25 <= 0.15 or best_score <= 0.0:
+        return {
+            "answer": "Abstained: No grounded evidence in the indexed knowledge base for this question.",
+            "citations": [],
+            "strategy": strategy,
+            "hits": [],
+            "cost_usd": 0.0001,
+        }
+
+    kb_id = DOC_TO_KB.get(best["doc_id"], best["doc_id"].upper())
+    citations = [kb_id, best["citation"]] if best["citation"] != kb_id else [kb_id]
+    top_hits = [
+        {
+            "citation": f"{DOC_TO_KB.get(c['doc_id'], c['doc_id'].upper())} ({c['citation']})",
+            "source_title": c["source_title"],
+            "section": c["section"],
+            "snippet": c["text"][:220] + ("..." if len(c["text"]) > 220 else ""),
+            "score": round(sc, 4),
+        }
+        for sc, b25, _, c in scored[:2]
+        if b25 > 0.0
+    ]
+    clean_text = re.sub(r"^#+\s*", "", best["text"]).replace("\n", " ").strip()
     return {
-        "answer": f"{best['text']} [{best['id']}]",
-        "citations": [best["id"]],
+        "answer": f"{clean_text} [{kb_id}]",
+        "citations": citations,
+        "strategy": strategy,
+        "hits": top_hits,
         "cost_usd": 0.0004,
     }
 
