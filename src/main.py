@@ -64,6 +64,12 @@ class TextRequest(BaseModel):
     text: str = Field(..., min_length=2, max_length=500)
 
 
+class AgentRequest(BaseModel):
+    text: str = Field(..., min_length=2, max_length=500)
+    max_cost_usd: float = Field(default=0.05, gt=0.0, le=1.0)
+    simulate_retry: bool = False
+
+
 PORTFOLIO_HTML = """<!doctype html>
 <html lang="en">
 <head>
@@ -330,8 +336,10 @@ def create_app(
         return predict_nfl_demo(req.home, req.away, req.neutral)
 
     @app.post("/api/demo/agent")
-    def demo_agent(req: TextRequest) -> dict:
-        return run_agent_demo(req.text)
+    def demo_agent(req: AgentRequest) -> dict:
+        return run_agent_demo(
+            req.text, max_cost_usd=req.max_cost_usd, simulate_retry=req.simulate_retry
+        )
 
     @app.post("/api/demo/lora")
     def demo_lora(req: TextRequest) -> dict:

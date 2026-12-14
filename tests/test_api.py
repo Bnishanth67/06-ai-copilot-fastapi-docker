@@ -81,6 +81,12 @@ def test_interactive_demo_endpoints(tmp_path: Path):
     assert blocked_agent["blocked"] is True
     ok_agent = client.post("/api/demo/agent", json={"text": "Audit us-east SLA breaches"}).json()
     assert ok_agent["blocked"] is False and len(ok_agent["trace"]) == 3
+    policy_agent = client.post("/api/demo/agent", json={"text": "What is our refund approval policy?"}).json()
+    assert policy_agent["routing_mode"] == "policy_only" and len(policy_agent["trace"]) == 2
+    budget_agent = client.post(
+        "/api/demo/agent", json={"text": "Audit us-east SLA breaches", "max_cost_usd": 0.0010}
+    ).json()
+    assert budget_agent["blocked"] is True and budget_agent["budget_exceeded"] is True
 
     lora = client.post("/api/demo/lora", json={"text": "Snowflake timeout on BI_WH"}).json()
     assert lora["after_lora_finetuned"]["category"] == "data_warehouse"

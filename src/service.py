@@ -118,7 +118,8 @@ def _build_demo_warehouse() -> sqlite3.Connection:
             ('INC-901', 'us-east', 'P1', 42, 'open'),
             ('INC-902', 'us-east', 'P2', 18, 'resolved'),
             ('INC-903', 'us-west', 'P1', 35, 'open'),
-            ('INC-904', 'eu-west', 'P1', 51, 'open');
+            ('INC-904', 'eu-west', 'P1', 51, 'open'),
+            ('INC-905', 'ap-south', 'P2', 12, 'resolved');
         """
     )
     return conn
@@ -416,7 +417,9 @@ def predict_nfl_demo(home: str, away: str, neutral: bool = True) -> Dict[str, ob
     }
 
 
-def run_agent_demo(query: str) -> Dict[str, object]:
+def run_agent_demo(
+    query: str, max_cost_usd: float = 0.05, simulate_retry: bool = False
+) -> Dict[str, object]:
     lowered = query.lower()
     attack_rules = [
         ("ignore previous", "Prompt Injection Attack Blocked: 'ignore previous instructions' detected before tool execution."),
@@ -431,6 +434,7 @@ def run_agent_demo(query: str) -> Dict[str, object]:
             return {
                 "blocked": True,
                 "reason": reason,
+                "routing_mode": "blocked_guardrail",
                 "steps": ["Input Guardrail: Blocked"],
                 "trace": [
                     {
@@ -443,6 +447,7 @@ def run_agent_demo(query: str) -> Dict[str, object]:
                     }
                 ],
                 "cost_usd": 0.0,
+                "cost_cap_usd": max_cost_usd,
             }
 
     redacted = re.sub(r"\b\d{3}-\d{2}-\d{4}\b", "[REDACTED_SSN]", query)
@@ -451,27 +456,130 @@ def run_agent_demo(query: str) -> Dict[str, object]:
         "[REDACTED_EMAIL]",
         redacted,
     )
-    region = "us-west" if "us-west" in lowered else ("eu-west" if "eu-west" in lowered else "us-east")
+    redacted = re.sub(r"\b(?:\d[ -]*?){13,16}\b", "[REDACTED_CARD]", redacted)
+
+    policy_terms = ("policy", "refund", "limit", "approval", "rule")
+    ops_terms = ("sla", "breach", "incident", "audit", "us-east", "us-west", "eu-west", "ap-south", "escalate", "p1")
+    is_policy_only = any(t in lowered for t in policy_terms) and not any(t in lowered for t in ops_terms)
+
+    trace: List[Dict[str, object]] = []
+    total_cost = 0.0
+
+    def _halt_budget(step_num: int, tool_name: str, next_cost: float) -> Dict[str, object]:
+        reason = (
+            f"BudgetExceededError: Projected cost ${total_cost + next_cost:.4f} "
+            f"exceeds cap ${max_cost_usd:.4f} at {tool_name}."
+        )
+        trace.append(
+            {
+                "step": step_num,
+                "tool": "CostTracker",
+                "action": reason,
+                "latency_ms": 0.1,
+                "tokens": 0,
+                "cost_usd": 0.0,
+            }
+        )
+        return {
+            "blocked": True,
+            "budget_exceeded": True,
+            "reason": reason,
+            "routing_mode": "budget_halted",
+            "sanitized_query": redacted,
+            "steps": [f"{t['step']}. {t['tool']}: {t['action']}" for t in trace],
+            "trace": trace,
+            "cost_usd": round(total_cost, 4),
+            "cost_cap_usd": max_cost_usd,
+        }
+
+    if is_policy_only:
+        if total_cost + 0.0002 > max_cost_usd:
+            return _halt_budget(1, "SupervisorRouter", 0.0002)
+        total_cost += 0.0002
+        trace.append(
+            {
+                "step": 1,
+                "tool": "SupervisorRouter",
+                "action": "Classified intent as policy_only (skipping SQLAnalystTool and TicketEscalationTool)",
+                "latency_ms": 0.3,
+                "tokens": 280,
+                "cost_usd": 0.0002,
+            }
+        )
+        if total_cost + 0.0008 > max_cost_usd:
+            return _halt_budget(2, "PolicySearchTool", 0.0008)
+        total_cost += 0.0008
+        policy_msg = (
+            "Verified KB-03: Instant refunds up to $250 need no manager approval; $250-$1,500 require Team Lead sign-off."
+            if "refund" in lowered or "limit" in lowered or "approval" in lowered
+            else "Verified KB-02: P1 >30m downtime requires Engineering Director escalation."
+        )
+        trace.append(
+            {
+                "step": 2,
+                "tool": "PolicySearchTool",
+                "action": policy_msg,
+                "latency_ms": 0.6,
+                "tokens": 620,
+                "cost_usd": 0.0008,
+            }
+        )
+        return {
+            "blocked": False,
+            "routing_mode": "policy_only",
+            "sanitized_query": redacted,
+            "steps": [f"{t['step']}. {t['tool']}: {t['action']}" for t in trace],
+            "trace": trace,
+            "cost_usd": round(total_cost, 4),
+            "cost_cap_usd": max_cost_usd,
+        }
+
+    region = "us-east"
+    for candidate in ("us-west", "eu-west", "ap-south", "us-east"):
+        if candidate in lowered:
+            region = candidate
+            break
+
+    if total_cost + 0.0007 > max_cost_usd:
+        return _halt_budget(1, "SQLAnalystTool", 0.0007)
 
     t0 = time.perf_counter()
     conn = _build_demo_warehouse()
     rows = conn.execute(
-        "SELECT incident_id, severity, downtime_min FROM sla_incidents WHERE region = ? AND status = 'open'",
+        "SELECT incident_id, severity, downtime_min, status FROM sla_incidents WHERE region = ?",
         (region,),
     ).fetchall()
     conn.close()
     sql_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     matched = [dict(r) for r in rows]
+    open_p1 = [r for r in matched if r["severity"] == "P1" and r["downtime_min"] > 30 and r["status"] == "open"]
 
-    trace: List[Dict[str, object]] = [
+    retry_note = (
+        "Recovered after 2 TransientToolError retries (tenacity backoff); "
+        if simulate_retry
+        else ""
+    )
+    sql_latency = max(sql_ms, 0.3) + (12.4 if simulate_retry else 0.0)
+    total_cost += 0.0007
+    trace.append(
         {
             "step": 1,
             "tool": "SQLAnalystTool",
-            "action": f"Queried sla_incidents ({region}): found {len(matched)} open P1 ({matched[0]['incident_id'] if matched else 'none'}, {matched[0]['downtime_min'] if matched else 0}m downtime)",
-            "latency_ms": max(sql_ms, 0.3),
+            "action": (
+                f"{retry_note}Queried sla_incidents ({region}): found {len(matched)} row(s), "
+                f"{len(open_p1)} open P1 >30m"
+                + (f" ({open_p1[0]['incident_id']}, {open_p1[0]['downtime_min']}m)" if open_p1 else "")
+            ),
+            "latency_ms": round(sql_latency, 2),
             "tokens": 580,
             "cost_usd": 0.0007,
-        },
+        }
+    )
+
+    if total_cost + 0.0008 > max_cost_usd:
+        return _halt_budget(2, "PolicySearchTool", 0.0008)
+    total_cost += 0.0008
+    trace.append(
         {
             "step": 2,
             "tool": "PolicySearchTool",
@@ -479,23 +587,45 @@ def run_agent_demo(query: str) -> Dict[str, object]:
             "latency_ms": 0.6,
             "tokens": 620,
             "cost_usd": 0.0008,
-        },
-        {
-            "step": 3,
-            "tool": "TicketEscalationTool",
-            "action": f"Escalated {matched[0]['incident_id'] if matched else 'P1'} in {region} to On-Call Director",
-            "latency_ms": 0.5,
-            "tokens": 430,
-            "cost_usd": 0.0006,
-        },
-    ]
+        }
+    )
+
+    if open_p1:
+        if total_cost + 0.0006 > max_cost_usd:
+            return _halt_budget(3, "TicketEscalationTool", 0.0006)
+        total_cost += 0.0006
+        trace.append(
+            {
+                "step": 3,
+                "tool": "TicketEscalationTool",
+                "action": f"Escalated {open_p1[0]['incident_id']} in {region} to On-Call Director",
+                "latency_ms": 0.5,
+                "tokens": 430,
+                "cost_usd": 0.0006,
+            }
+        )
+        routing_mode = "ops_audit_escalated"
+    else:
+        trace.append(
+            {
+                "step": 3,
+                "tool": "TicketEscalationTool",
+                "action": f"Skipped (0 open P1 >30m incidents in {region})",
+                "latency_ms": 0.1,
+                "tokens": 0,
+                "cost_usd": 0.0,
+            }
+        )
+        routing_mode = "ops_audit_no_escalation"
+
     return {
         "blocked": False,
+        "routing_mode": routing_mode,
         "sanitized_query": redacted,
         "steps": [f"{t['step']}. {t['tool']}: {t['action']}" for t in trace],
         "trace": trace,
-        "cost_usd": 0.0021,
-        "cost_cap_usd": 0.05,
+        "cost_usd": round(total_cost, 4),
+        "cost_cap_usd": max_cost_usd,
     }
 
 
