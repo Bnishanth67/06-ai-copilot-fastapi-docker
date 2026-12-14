@@ -888,8 +888,8 @@ runSql();
 
 def render_telemetry_page() -> str:
     guide = _guide_box(
-        "Click a <strong>Green pilot query</strong> to fire a live <code>/api/ask</code> call + CSAT feedback and update SQLite KPIs.",
-        "Click a <strong>Red invalid payload</strong> to see Pydantic schema validation reject malformed requests (HTTP 422).",
+        "Click a <strong>Green pilot query</strong> (Thumbs Up or Thumbs Down) to fire a live <code>/api/ask</code> + CSAT call and update SQLite KPIs.",
+        "Click <strong>Burst Test (Trigger HTTP 429)</strong> or a <strong>Red invalid payload</strong> to watch rate limiting and Pydantic validation reject requests.",
         "Watch your query appear immediately in the live <strong>Recent Requests Log</strong> and <strong>Run History</strong> below.",
     )
     arch = _arch_section(
@@ -902,8 +902,8 @@ def render_telemetry_page() -> str:
         ],
         how_bullets=[
             "Containerized the FastAPI + Uvicorn application in a non-root Docker image with built-in /health checks.",
-            "Added per-user sliding-window rate limiting and persisted live pilot user counts, latency, and CSAT feedback in SQLite.",
-            "Deployed via Render Blueprint (render.yaml) with an automated 14-minute GitHub Actions keep-warm workflow.",
+            "Added per-user sliding-window rate limiting (30 req/60s) and persisted live pilot user counts, latency, and CSAT feedback in SQLite.",
+            "Deployed via Render Blueprint (render.yaml) with CI testing and an automated 14-minute GitHub Actions keep-warm workflow.",
         ],
         tech_stack=["FastAPI", "Uvicorn", "Docker", "SQLite", "Pydantic", "Render Blueprint", "GitHub Actions", "Pytest"],
     )
@@ -912,7 +912,7 @@ def render_telemetry_page() -> str:
   <div>
     <div class="ai-tag">Project 06 · Production Deployment &amp; Live SQLite Telemetry</div>
     <h1>6. Live Public Web App &amp; Pilot Telemetry</h1>
-    <p>Real-time SQLite telemetry, pilot user counts, latency, and input/rate-limit guardrails.</p>
+    <p>Real-time SQLite telemetry, pilot user counts, latency, CSAT feedback, and rate-limit guardrails.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/ask',{{user_id:'pilot-curl',query:'What is the BI_WH query timeout?'}})">Copy cURL</button>
 </div>
@@ -927,14 +927,14 @@ def render_telemetry_page() -> str:
   <div class="prompts-bar" style="margin-top:0;padding-top:0;border-top:none">
     <div class="prompt-hint">Click any prompt below to execute it:</div>
     <div class="prompts-row">
-      <button class="good-chip" onclick="testAsk('pilot-web-1','What is the BI_WH query timeout?',true)">pilot-web-1: What is the BI_WH query timeout?</button>
-      <button class="good-chip" onclick="testAsk('pilot-web-2','What is the refund approval limit?',true)">pilot-web-2: What is the refund approval limit?</button>
+      <button class="good-chip" onclick="testAsk('pilot-web-1','What is the BI_WH query timeout?',true)">pilot-web-1: BI_WH timeout (Thumbs Up)</button>
+      <button class="good-chip" onclick="testAsk('pilot-web-2','What is the refund approval limit?',false)">pilot-web-2: Refund limit (Thumbs Down)</button>
       <button class="good-chip" onclick="load(true)">Refresh Live Metrics</button>
     </div>
     <div class="prompts-row">
-      <button class="bad-chip" onclick="testAsk('pilot-web-1','hi',false)">pilot-web-1: hi</button>
-      <button class="bad-chip" onclick="testAsk('','Valid question here',false)">(empty user_id): Valid question here</button>
-      <button class="bad-chip" onclick="testInvalidFeedback()">{{"bad": "payload"}} -> /api/feedback</button>
+      <button class="bad-chip" onclick="burstTest()">Burst Test (Trigger HTTP 429 Rate Limit)</button>
+      <button class="bad-chip" onclick="testAsk('pilot-web-1','hi',true)">pilot-web-1: hi (HTTP 422)</button>
+      <button class="bad-chip" onclick="testInvalidFeedback()">{{"bad": "payload"}} -> /api/feedback (HTTP 422)</button>
     </div>
   </div>
 </section>
@@ -968,16 +968,31 @@ async function load(logIt){{
   }}
   if(logIt) appendHistory(true, 'TELEMETRY', 'GET /api/metrics', JSON.stringify(m));
 }}
-async function testAsk(user_id, query, expectOk){{
+async function testAsk(user_id, query, helpful){{
   const r = await fetch('/api/ask',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{user_id,query}})}});
   const d = await r.json();
   if(r.ok){{
-    await fetch('/api/feedback',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{request_id:d.request_id,user_id,helpful:true}})}});
-    appendHistory(true, '200 OK + CSAT', user_id + ': ' + query, d.answer + ' (' + d.latency_ms + ' ms)');
+    await fetch('/api/feedback',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{request_id:d.request_id,user_id,helpful}})}});
+    appendHistory(true, '200 OK + ' + (helpful ? 'THUMBS UP' : 'THUMBS DOWN'), user_id + ': ' + query, d.answer + ' (' + d.latency_ms + ' ms)');
     load(false);
   }} else {{
     appendHistory(false, 'HTTP ' + r.status + ' BLOCKED', user_id + ': ' + query, JSON.stringify(d));
   }}
+}}
+async function burstTest(){{
+  const uid = 'burst-' + Math.floor(Math.random()*10000);
+  let hit429 = false;
+  for(let i=1;i<=32;i++){{
+    const r = await fetch('/api/ask',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{user_id:uid,query:'What is the BI_WH query timeout?'}})}});
+    if(r.status === 429){{
+      const d = await r.json();
+      appendHistory(false, 'HTTP 429 RATE LIMITED', uid + ' (Request #' + i + ')', d.detail);
+      hit429 = true;
+      break;
+    }}
+  }}
+  if(!hit429) appendHistory(true, 'BURST COMPLETED', uid, '32 requests completed under rate limit.');
+  load(false);
 }}
 async function testInvalidFeedback(){{
   const r = await fetch('/api/feedback',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{bad:'payload'}})}});
