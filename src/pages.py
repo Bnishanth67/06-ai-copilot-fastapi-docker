@@ -1,4 +1,4 @@
-"""Beautified HTML templates with good/bad prompt chips, run history, SVG flow diagrams, and tech stack."""
+"""AI Command-Center HTML templates with guided walkthroughs, prompt chips, run history, and SVG flow diagrams."""
 
 from __future__ import annotations
 
@@ -6,68 +6,85 @@ from typing import List
 
 BASE_CSS = """
   :root{
-    --bg:#f1f5f9;--card:#ffffff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;
-    --blue:#2563eb;--blue-dark:#1d4ed8;--green:#16a34a;--red:#dc2626;--indigo:#4f46e5;
+    --bg:#050814;--card:rgba(15,23,42,0.82);--card-solid:#0f172a;--border:rgba(148,163,184,0.18);
+    --text:#f1f5f9;--muted:#94a3b8;--cyan:#22d3ee;--blue:#3b82f6;--indigo:#6366f1;
+    --green:#10b981;--red:#f43f5e;--amber:#f59e0b;
   }
   *{box-sizing:border-box}
   body{
     margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
-    background:linear-gradient(180deg,#f8fafc 0%,#eef2f6 100%);color:var(--text);min-height:100vh;
-    display:flex;flex-direction:column;
+    color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(34,211,238,0.11), transparent 34%),
+      radial-gradient(circle at 88% 12%, rgba(99,102,241,0.14), transparent 36%),
+      linear-gradient(rgba(148,163,184,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,0.04) 1px, transparent 1px);
+    background-size:100% 100%, 100% 100%, 38px 38px, 38px 38px;
   }
-  .nav-wrap{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+  .nav-wrap{background:rgba(5,8,20,0.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
   .nav{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-  .brand{font-weight:700;font-size:1.05rem;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--text)}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px #dcfce7;display:inline-block}
+  .brand{font-weight:700;font-size:1.05rem;display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--text)}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green), 0 0 0 3px rgba(16,185,129,0.22);display:inline-block}
   .nav-links{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
-  .pill{padding:6px 12px;border-radius:999px;font-size:.81rem;font-weight:600;text-decoration:none;border:1px solid var(--border);color:var(--text);background:#fff;transition:all .15s ease}
-  .pill:hover{border-color:#cbd5e1;background:#f8fafc}
-  .pill.active{background:var(--blue);color:#fff;border-color:var(--blue)}
-  .container{max-width:1240px;width:100%;margin:0 auto;padding:28px 24px 48px;flex:1}
-  .page-head{margin-bottom:22px}
-  .page-head h1{margin:0 0 6px;font-size:1.85rem;letter-spacing:-.025em}
-  .page-head p{margin:0;color:var(--muted);font-size:1rem}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+  .pill{padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:600;text-decoration:none;border:1px solid var(--border);color:#cbd5e1;background:rgba(15,23,42,0.7);transition:all .15s ease}
+  .pill:hover{border-color:rgba(34,211,238,0.5);color:#fff;background:rgba(30,41,59,0.9)}
+  .pill.active{background:linear-gradient(135deg,#06b6d4,#6366f1);color:#fff;border-color:transparent;box-shadow:0 0 16px rgba(34,211,238,0.28)}
+  .container{max-width:1240px;width:100%;margin:0 auto;padding:26px 24px 48px;flex:1}
+  .page-head{margin-bottom:18px}
+  .ai-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.73rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#67e8f9;background:rgba(6,182,212,0.12);border:1px solid rgba(34,211,238,0.3);margin-bottom:8px}
+  .page-head h1{margin:0 0 6px;font-size:1.9rem;letter-spacing:-.025em;background:linear-gradient(90deg,#ffffff,#cbd5e1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .page-head p{margin:0;color:var(--muted);font-size:.98rem}
+  .guide-box{background:linear-gradient(135deg,rgba(6,182,212,0.08),rgba(99,102,241,0.08));border:1px solid rgba(34,211,238,0.26);border-radius:14px;padding:14px 18px;margin-bottom:18px}
+  .guide-title{font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#67e8f9;margin-bottom:8px}
+  .guide-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:900px){.guide-steps{grid-template-columns:1fr}}
+  .guide-step{background:rgba(15,23,42,0.72);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:.84rem;color:#cbd5e1;line-height:1.4}
+  .guide-step strong{color:#fff}
+  .card{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 8px 30px rgba(0,0,0,0.32)}
   .grid-2{display:grid;grid-template-columns:1fr 1.55fr;gap:20px}
   .grid-2-eq{display:grid;grid-template-columns:1fr 1fr;gap:20px}
   .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
   @media(max-width:900px){.grid-2,.grid-2-eq,.grid-3,.grid-4{grid-template-columns:1fr}}
-  input,select{padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:.9rem;background:#fff;font-family:inherit;transition:border-color .15s}
-  input:focus,select:focus{outline:none;border-color:var(--blue)}
-  button{padding:10px 16px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--indigo));color:#fff;font-weight:600;font-size:.88rem;cursor:pointer;transition:transform .1s,opacity .15s}
-  button:hover{opacity:.94}
+  input,select{padding:10px 13px;border:1px solid rgba(148,163,184,0.25);border-radius:10px;font-size:.9rem;background:#090e1f;color:#f8fafc;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,0.15)}
+  button{padding:10px 18px;border:none;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#6366f1);color:#fff;font-weight:600;font-size:.88rem;cursor:pointer;transition:transform .1s,opacity .15s,box-shadow .15s;box-shadow:0 4px 14px rgba(6,182,212,0.25)}
+  button:hover{opacity:.95;box-shadow:0 6px 20px rgba(6,182,212,0.35)}
   button:active{transform:scale(.98)}
-  button.sec{background:#f8fafc;color:var(--text);border:1px solid var(--border)}
-  button.good-chip{background:#f0fdf4;color:#166534;border:1px solid #86efac;padding:6px 12px;font-size:.8rem;border-radius:999px;font-weight:600}
-  button.good-chip:hover{background:#dcfce7}
-  button.bad-chip{background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;padding:6px 12px;font-size:.8rem;border-radius:999px;font-weight:600}
-  button.bad-chip:hover{background:#fee2e2}
+  button.sec{background:rgba(30,41,59,0.8);color:#e2e8f0;border:1px solid var(--border);box-shadow:none}
+  button.sec:hover{background:rgba(51,65,85,0.85)}
+  button.good-chip{background:rgba(16,185,129,0.12);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);padding:7px 13px;font-size:.8rem;border-radius:999px;font-weight:600;box-shadow:none}
+  button.good-chip:hover{background:rgba(16,185,129,0.22);border-color:#34d399;color:#ecfdf5}
+  button.bad-chip{background:rgba(244,63,94,0.12);color:#fda4af;border:1px solid rgba(244,63,94,0.38);padding:7px 13px;font-size:.8rem;border-radius:999px;font-weight:600;box-shadow:none}
+  button.bad-chip:hover{background:rgba(244,63,94,0.22);border-color:#fb7185;color:#fff1f2}
   .prompts-bar{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:9px}
+  .prompt-hint{font-size:.78rem;color:#94a3b8;margin-bottom:2px}
   .prompts-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .badge-ok{display:inline-block;padding:3px 9px;border-radius:6px;background:#dcfce7;color:#166534;font-weight:600;font-size:.78rem}
-  .badge-bad{display:inline-block;padding:3px 9px;border-radius:6px;background:#fee2e2;color:#991b1b;font-weight:600;font-size:.78rem}
-  .badge-blue{display:inline-block;padding:3px 9px;border-radius:6px;background:#eff6ff;color:#1d4ed8;font-weight:600;font-size:.78rem}
-  .bar-wrap{background:#e2e8f0;border-radius:999px;height:14px;overflow:hidden}
-  .bar-fill{background:linear-gradient(90deg,var(--blue),var(--indigo));height:100%;transition:width .25s ease}
-  .kpi-val{font-weight:700;font-size:1.55rem;margin:6px 0 4px}
-  .kpi-lbl{font-size:.78rem;color:var(--muted);font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+  .badge-ok{display:inline-block;padding:3px 9px;border-radius:6px;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(16,185,129,0.35);font-weight:600;font-size:.78rem}
+  .badge-bad{display:inline-block;padding:3px 9px;border-radius:6px;background:rgba(244,63,94,0.16);color:#fda4af;border:1px solid rgba(244,63,94,0.35);font-weight:600;font-size:.78rem}
+  .badge-blue{display:inline-block;padding:3px 9px;border-radius:6px;background:rgba(34,211,238,0.14);color:#67e8f9;border:1px solid rgba(34,211,238,0.3);font-weight:600;font-size:.78rem}
+  .bar-wrap{background:#1e293b;border-radius:999px;height:14px;overflow:hidden;border:1px solid rgba(148,163,184,0.18)}
+  .bar-fill{background:linear-gradient(90deg,#06b6d4,#6366f1);height:100%;transition:width .25s ease}
+  .kpi-val{font-weight:700;font-size:1.55rem;margin:6px 0 4px;color:#fff}
+  .kpi-lbl{font-size:.76rem;color:#67e8f9;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
   table{width:100%;border-collapse:collapse;font-size:.88rem}
   th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border)}
-  th{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase}
-  .quote{background:#fefce8;border:1px solid #fde047;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:.9rem}
-  .codebox{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84rem;overflow-x:auto}
+  th{color:var(--muted);font-weight:600;font-size:.76rem;text-transform:uppercase}
+  code{background:rgba(30,41,59,0.9);color:#67e8f9;padding:2px 6px;border-radius:5px;font-size:.83rem}
+  .quote{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);color:#fde68a;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:.88rem}
+  .codebox{background:#020617;color:#e2e8f0;border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.83rem;overflow-x:auto}
   .history-wrap{margin-top:22px}
   .history-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-  .hist-item{background:#f8fafc;border:1px solid var(--border);border-left:5px solid var(--green);border-radius:10px;padding:12px 14px;font-size:.88rem}
-  .hist-item.bad{border-left-color:var(--red);background:#fffafa}
+  .hist-item{background:rgba(15,23,42,0.9);border:1px solid var(--border);border-left:5px solid var(--green);border-radius:10px;padding:12px 14px;font-size:.88rem}
+  .hist-item.bad{border-left-color:var(--red);background:rgba(30,10,18,0.65)}
   .hist-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
   .arch-wrap{margin-top:22px;display:flex;flex-direction:column;gap:18px}
   .flow-scroll{overflow-x:auto;padding:4px 0}
   .tech-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-  .tech-pill{background:#f1f5f9;border:1px solid #cbd5e1;color:#1e293b;padding:5px 11px;border-radius:8px;font-size:.8rem;font-weight:600}
-  .how-list{margin:10px 0 0;padding-left:18px;color:#334155;font-size:.9rem;line-height:1.55}
-  footer{text-align:center;padding:18px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--border);background:#fff}
+  .tech-pill{background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.24);color:#e2e8f0;padding:5px 11px;border-radius:8px;font-size:.8rem;font-weight:600}
+  .how-list{margin:10px 0 0;padding-left:18px;color:#cbd5e1;font-size:.9rem;line-height:1.6}
+  footer{text-align:center;padding:18px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--border);background:rgba(5,8,20,0.85)}
 """
 
 HISTORY_SCRIPT = """
@@ -82,9 +99,9 @@ function appendHistory(ok, label, inputText, outputText){
   el.innerHTML =
     '<div class="hist-head">' +
       '<div><span class="' + (ok ? 'badge-ok' : 'badge-bad') + '">' + label + '</span> <strong>Run #' + runCount + ':</strong> ' + escapeHtml(inputText) + '</div>' +
-      '<span style="font-size:.76rem;color:#64748b">' + new Date().toLocaleTimeString() + '</span>' +
+      '<span style="font-size:.76rem;color:#94a3b8">' + new Date().toLocaleTimeString() + '</span>' +
     '</div>' +
-    '<div style="color:#334155">' + escapeHtml(outputText) + '</div>';
+    '<div style="color:#cbd5e1">' + escapeHtml(outputText) + '</div>';
   list.appendChild(el);
 }
 function escapeHtml(s){
@@ -105,8 +122,21 @@ HISTORY_HTML = """
 """
 
 
+def _guide_box(step1: str, step2: str, step3: str) -> str:
+    return f"""
+<div class="guide-box">
+  <div class="guide-title">Quick Walkthrough: What to Click</div>
+  <div class="guide-steps">
+    <div class="guide-step"><strong>1.</strong> {step1}</div>
+    <div class="guide-step"><strong>2.</strong> {step2}</div>
+    <div class="guide-step"><strong>3.</strong> {step3}</div>
+  </div>
+</div>
+"""
+
+
 def _render_flow_svg(steps: List[tuple]) -> str:
-    """Render a clean 5-node horizontal SVG architecture flow diagram."""
+    """Render a dark-themed 5-node horizontal SVG architecture flow diagram."""
     box_w, box_h, gap, pad_x = 196, 68, 34, 12
     total_w = pad_x * 2 + len(steps) * box_w + (len(steps) - 1) * gap
     parts = [
@@ -115,16 +145,16 @@ def _render_flow_svg(steps: List[tuple]) -> str:
     for i, (title, sub, color) in enumerate(steps):
         x = pad_x + i * (box_w + gap)
         parts.append(
-            f'<rect x="{x}" y="14" width="{box_w}" height="{box_h}" rx="12" fill="#f8fafc" stroke="{color}" stroke-width="2"/>'
-            f'<text x="{x + box_w/2}" y="42" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="13" font-weight="700" fill="#0f172a">{title}</text>'
-            f'<text x="{x + box_w/2}" y="62" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11" fill="#64748b">{sub}</text>'
+            f'<rect x="{x}" y="14" width="{box_w}" height="{box_h}" rx="12" fill="#090e1f" stroke="{color}" stroke-width="2"/>'
+            f'<text x="{x + box_w/2}" y="42" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="13" font-weight="700" fill="#f8fafc">{title}</text>'
+            f'<text x="{x + box_w/2}" y="62" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11" fill="#94a3b8">{sub}</text>'
         )
         if i < len(steps) - 1:
             ax1 = x + box_w + 4
             ax2 = x + box_w + gap - 6
             parts.append(
-                f'<line x1="{ax1}" y1="48" x2="{ax2}" y2="48" stroke="#94a3b8" stroke-width="2"/>'
-                f'<polygon points="{ax2},43 {ax2+8},48 {ax2},53" fill="#94a3b8"/>'
+                f'<line x1="{ax1}" y1="48" x2="{ax2}" y2="48" stroke="#475569" stroke-width="2"/>'
+                f'<polygon points="{ax2},43 {ax2+8},48 {ax2},53" fill="#67e8f9"/>'
             )
     parts.append("</svg>")
     return "".join(parts)
@@ -192,13 +222,18 @@ def _layout(title: str, active: str, body: str) -> str:
 
 
 def render_nfl_page() -> str:
+    guide = _guide_box(
+        "Click a <strong>Green matchup chip</strong> below (e.g., KC vs PHI) to run a calibrated win probability.",
+        "Click a <strong>Red matchup chip</strong> (like XYZ vs KC or KC vs KC) to test validation guardrails.",
+        "Compare every prediction in <strong>Run History</strong> and inspect the 5-stage ML pipeline at the bottom.",
+    )
     arch = _arch_section(
         steps=[
-            ("1. Web Scraper", "1,429 raw NFL events", "#2563eb"),
-            ("2. Messy Cleaner", "1,341 valid games", "#4f46e5"),
-            ("3. Zero-Leak Features", "Pre-game Elo + Form", "#0284c7"),
-            ("4. Time-Split Train", "2025-2026 (0.7091 AUC)", "#16a34a"),
-            ("5. Live Predictor API", "FastAPI Endpoint", "#0f172a"),
+            ("1. Web Scraper", "1,429 raw NFL events", "#22d3ee"),
+            ("2. Messy Cleaner", "1,341 valid games", "#6366f1"),
+            ("3. Zero-Leak Features", "Pre-game Elo + Form", "#38bdf8"),
+            ("4. Time-Split Train", "2025-2026 (0.7091 AUC)", "#10b981"),
+            ("5. Live Predictor API", "FastAPI Endpoint", "#a855f7"),
         ],
         how_bullets=[
             "Scraped 5 NFL seasons (2022-2026) directly from ESPN scoreboard JSON into raw JSONL (no Kaggle CSVs).",
@@ -209,9 +244,11 @@ def render_nfl_page() -> str:
     )
     body = f"""
 <div class="page-head">
+  <div class="ai-tag">Project 01 · Calibrated Machine Learning</div>
   <h1>1. NFL Game Winner Predictor</h1>
   <p>Trained on 1,341 self-scraped NFL games (2022-2026) with zero future data leakage.</p>
 </div>
+{guide}
 <div class="grid-2">
   <section class="card" style="display:flex;flex-direction:column;gap:12px">
     <h2 style="margin:0;font-size:1.05rem">Matchup Configuration</h2>
@@ -223,6 +260,7 @@ def render_nfl_page() -> str:
       <button onclick="predict()">Predict</button>
     </div>
     <div class="prompts-bar">
+      <div class="prompt-hint">Click any prompt below to execute it:</div>
       <div class="prompts-row">
         <button class="good-chip" onclick="runPreset('KC','PHI',true)">KC vs PHI (Playoffs)</button>
         <button class="good-chip" onclick="runPreset('BUF','SF',true)">BUF vs SF (Playoffs)</button>
@@ -278,13 +316,18 @@ async function predict(){{
 
 
 def render_rag_page() -> str:
+    guide = _guide_box(
+        "Click a <strong>Green policy question</strong> to get a grounded answer with exact <code>[KB-xx]</code> citations.",
+        "Click a <strong>Red off-topic or secret prompt</strong> to watch the abstention gate refuse to hallucinate.",
+        "Review all Q&amp;A runs in <strong>Run History</strong> and check the 4-strategy retrieval eval table on the right.",
+    )
     arch = _arch_section(
         steps=[
-            ("1. Policy Docs", "Section-aware chunks", "#2563eb"),
-            ("2. Multi-Retrieval", "BM25 + Dense SVD", "#4f46e5"),
-            ("3. Hybrid Rerank", "RRF + Bigram Reranker", "#0284c7"),
-            ("4. Abstention Gate", "Blocks off-topic queries", "#dc2626"),
-            ("5. Grounded Answer", "Inline [KB-xx] Citations", "#16a34a"),
+            ("1. Policy Docs", "Section-aware chunks", "#22d3ee"),
+            ("2. Multi-Retrieval", "BM25 + Dense SVD", "#6366f1"),
+            ("3. Hybrid Rerank", "RRF + Bigram Reranker", "#38bdf8"),
+            ("4. Abstention Gate", "Blocks off-topic queries", "#f43f5e"),
+            ("5. Grounded Answer", "Inline [KB-xx] Citations", "#10b981"),
         ],
         how_bullets=[
             "Chunked enterprise policy documents by markdown heading while preserving source title and character offsets.",
@@ -295,15 +338,18 @@ def render_rag_page() -> str:
     )
     body = f"""
 <div class="page-head">
+  <div class="ai-tag">Project 02 · Production RAG + Evaluations</div>
   <h1>2. Document Q&amp;A with Proof</h1>
   <p>Ask policy questions and verify every answer against exact source citations or abstention.</p>
 </div>
+{guide}
 <section class="card" style="margin-bottom:20px">
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <input id="q" style="flex:1;min-width:240px" value="What is the refund approval limit?">
     <button onclick="ask()">Ask</button>
   </div>
   <div class="prompts-bar">
+    <div class="prompt-hint">Click any prompt below to execute it:</div>
     <div class="prompts-row">
       <button class="good-chip" onclick="ask('What is the refund approval limit?')">What is the refund approval limit?</button>
       <button class="good-chip" onclick="ask('What is the P1 incident escalation policy?')">What is the P1 incident escalation policy?</button>
@@ -323,7 +369,7 @@ def render_rag_page() -> str:
       <h2 style="margin:0;font-size:1.05rem">Latest Answer Card</h2>
       <span id="rag-badge" class="badge-ok">Verified Proof</span>
     </div>
-    <p id="ans" style="font-size:1rem;line-height:1.5;margin:12px 0">Click any Good or Bad prompt above.</p>
+    <p id="ans" style="font-size:1rem;line-height:1.5;margin:12px 0">Click any Green or Red prompt above.</p>
     <div class="quote" id="cite-box">Source citation will appear here.</div>
   </section>
   <section class="card">
@@ -362,13 +408,18 @@ async function ask(preset){{
 
 
 def render_agent_page() -> str:
+    guide = _guide_box(
+        "Click a <strong>Green workflow prompt</strong> to watch PII redaction + 3-tool execution under the $0.05 cap.",
+        "Click a <strong>Red attack prompt</strong> (prompt injection, system prompt leak, or SQL drop) to test the shield.",
+        "Track every allowed and blocked step in <strong>Run History</strong> and inspect the supervisor flow below.",
+    )
     arch = _arch_section(
         steps=[
-            ("1. Input Guardrail", "Injection + PII Redact", "#dc2626"),
-            ("2. Supervisor Plan", "Routes 3 Worker Tools", "#2563eb"),
-            ("3. DuckDB + Retries", "Tenacity Backoff", "#4f46e5"),
-            ("4. Policy + Escalate", "P1 Director Routing", "#0284c7"),
-            ("5. Hard Cost Cap", "$0.05 Budget Shield", "#16a34a"),
+            ("1. Input Guardrail", "Injection + PII Redact", "#f43f5e"),
+            ("2. Supervisor Plan", "Routes 3 Worker Tools", "#22d3ee"),
+            ("3. DuckDB + Retries", "Tenacity Backoff", "#6366f1"),
+            ("4. Policy + Escalate", "P1 Director Routing", "#38bdf8"),
+            ("5. Hard Cost Cap", "$0.05 Budget Shield", "#10b981"),
         ],
         how_bullets=[
             "Enforces prompt-injection detection and regex PII masking (SSN, email, payment card) before any tool executes.",
@@ -379,15 +430,18 @@ def render_agent_page() -> str:
     )
     body = f"""
 <div class="page-head">
+  <div class="ai-tag">Project 03 · Multi-Agent Supervisor + Guardrails</div>
   <h1>3. Multi-Step AI Assistant</h1>
   <p>Supervisor coordinates database, policy, and escalation tools with retries, PII redaction, and a $0.05 cost cap.</p>
 </div>
+{guide}
 <section class="card" style="margin-bottom:20px">
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <input id="q" style="flex:1;min-width:240px" value="Audit us-east SLA breaches for alice@corp.com SSN 123-45-6789">
     <button onclick="run()">Run Assistant</button>
   </div>
   <div class="prompts-bar">
+    <div class="prompt-hint">Click any prompt below to execute it:</div>
     <div class="prompts-row">
       <button class="good-chip" onclick="run('Audit us-east SLA breaches for alice@corp.com SSN 123-45-6789')">Audit us-east SLA breaches for alice@corp.com SSN 123-45-6789</button>
       <button class="good-chip" onclick="run('Check us-west incidents for bob@company.com')">Check us-west incidents for bob@company.com</button>
@@ -440,13 +494,18 @@ async function run(preset){{
 
 
 def render_lora_page() -> str:
+    guide = _guide_box(
+        "Click a <strong>Green support ticket</strong> to compare Before (Base Zero-Shot) vs. After (LoRA Fine-Tuned) JSON.",
+        "Click a <strong>Red malformed/injection ticket</strong> to verify input validation rejects invalid tickets.",
+        "Review all classifications in <strong>Run History</strong> and inspect the LoRA training cost &amp; eval pipeline below.",
+    )
     arch = _arch_section(
         steps=[
-            ("1. Triage Dataset", "180 / 30 / 60 JSONL", "#2563eb"),
-            ("2. LoRA Spec (r=8)", "0.14% Trainable Params", "#4f46e5"),
-            ("3. Adapter Training", "Low-Rank Projection", "#0284c7"),
-            ("4. Before/After Eval", "0% -> 100% Exact Match", "#16a34a"),
-            ("5. Cost Audit Log", "$0.00 Local / $0.31 A10G", "#0f172a"),
+            ("1. Triage Dataset", "180 / 30 / 60 JSONL", "#22d3ee"),
+            ("2. LoRA Spec (r=8)", "0.14% Trainable Params", "#6366f1"),
+            ("3. Adapter Training", "Low-Rank Projection", "#38bdf8"),
+            ("4. Before/After Eval", "0% -> 100% Exact Match", "#10b981"),
+            ("5. Cost Audit Log", "$0.00 Local / $0.31 A10G", "#a855f7"),
         ],
         how_bullets=[
             "Generated structured train/val/test JSONL splits mapping noisy enterprise tickets to category, priority, team, and escalation JSON.",
@@ -457,15 +516,18 @@ def render_lora_page() -> str:
     )
     body = f"""
 <div class="page-head">
+  <div class="ai-tag">Project 04 · LoRA Fine-Tuning + Cost Audit</div>
   <h1>4. Fine-Tuned Ticket Sorter (LoRA)</h1>
   <p>Comparing an un-tuned base model vs. our LoRA fine-tuned model (r=8, alpha=16) on messy support tickets.</p>
 </div>
+{guide}
 <section class="card" style="margin-bottom:20px">
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <input id="t" style="flex:1;min-width:240px" value="URGENT: Snowflake warehouse query timed out after 300s on BI_WH">
     <button onclick="cmp()">Compare Before vs After</button>
   </div>
   <div class="prompts-bar">
+    <div class="prompt-hint">Click any prompt below to execute it:</div>
     <div class="prompts-row">
       <button class="good-chip" onclick="cmp('URGENT: Snowflake warehouse query timed out after 300s on BI_WH')">URGENT: Snowflake warehouse query timed out after 300s on BI_WH</button>
       <button class="good-chip" onclick="cmp('Duplicate charge of $450 appeared on monthly invoice')">Duplicate charge of $450 appeared on monthly invoice</button>
@@ -512,13 +574,18 @@ async function cmp(preset){{
 
 
 def render_mcp_page() -> str:
+    guide = _guide_box(
+        "Click a <strong>Green SELECT query</strong> to run governed read-only analytics with auto-appended <code>LIMIT 100</code>.",
+        "Click a <strong>Red DROP / DELETE / UPDATE query</strong> to watch the MCP SQL guardrail block destructive writes.",
+        "Compare allowed vs. blocked SQL in <strong>Run History</strong> and inspect the JSON-RPC 2.0 MCP architecture below.",
+    )
     arch = _arch_section(
         steps=[
-            ("1. AI Host Client", "JSON-RPC 2.0 Request", "#2563eb"),
-            ("2. MCP Server", "Tools / Resources / Prompts", "#4f46e5"),
-            ("3. SQL Guardrail", "Blocks DML / DDL / ;", "#dc2626"),
-            ("4. DuckDB Engine", "Read-Only + LIMIT 100", "#0284c7"),
-            ("5. Governed Output", "Safe Table & KPI JSON", "#16a34a"),
+            ("1. AI Host Client", "JSON-RPC 2.0 Request", "#22d3ee"),
+            ("2. MCP Server", "Tools / Resources / Prompts", "#6366f1"),
+            ("3. SQL Guardrail", "Blocks DML / DDL / ;", "#f43f5e"),
+            ("4. DuckDB Engine", "Read-Only + LIMIT 100", "#38bdf8"),
+            ("5. Governed Output", "Safe Table & KPI JSON", "#10b981"),
         ],
         how_bullets=[
             "Implemented a standards-compliant JSON-RPC 2.0 MCP stdio server supporting initialize, tools/call, resources/read, and prompts/get.",
@@ -529,15 +596,18 @@ def render_mcp_page() -> str:
     )
     body = f"""
 <div class="page-head">
+  <div class="ai-tag">Project 05 · Model Context Protocol Server</div>
   <h1>5. Safe AI Database Bridge (MCP)</h1>
   <p>Model Context Protocol server letting AI query DuckDB safely while blocking edits or deletes.</p>
 </div>
+{guide}
 <section class="card" style="margin-bottom:20px">
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <input id="sql" style="flex:1;min-width:240px;font-family:monospace" value="SELECT region, SUM(amount_usd) AS net_revenue FROM orders GROUP BY 1">
     <button onclick="runSql()">Execute SQL</button>
   </div>
   <div class="prompts-bar">
+    <div class="prompt-hint">Click any prompt below to execute it:</div>
     <div class="prompts-row">
       <button class="good-chip" onclick="runSql('SELECT region, SUM(amount_usd) FROM orders GROUP BY 1')">SELECT region, SUM(amount_usd) FROM orders GROUP BY 1</button>
       <button class="good-chip" onclick="runSql('SELECT * FROM orders WHERE status = \\'completed\\'')">SELECT * FROM orders WHERE status = 'completed'</button>
@@ -587,13 +657,18 @@ async function runSql(preset){{
 
 
 def render_telemetry_page() -> str:
+    guide = _guide_box(
+        "Click a <strong>Green pilot query</strong> to fire a live <code>/api/ask</code> call + CSAT feedback and update SQLite KPIs.",
+        "Click a <strong>Red invalid payload</strong> to see Pydantic schema validation reject malformed requests (HTTP 422).",
+        "Inspect live latency &amp; responses in <strong>Run History</strong> and check the Docker + Render architecture below.",
+    )
     arch = _arch_section(
         steps=[
-            ("1. Browser / Pilot", "Interactive Web UI", "#2563eb"),
-            ("2. Rate Limiter", "30 req/min Window", "#dc2626"),
-            ("3. FastAPI App", "Validated Pydantic API", "#4f46e5"),
-            ("4. SQLite Store", "Requests + CSAT Logs", "#0284c7"),
-            ("5. Docker + Render", "14m Keep-Warm Cron", "#16a34a"),
+            ("1. Browser / Pilot", "Interactive Web UI", "#22d3ee"),
+            ("2. Rate Limiter", "30 req/min Window", "#f43f5e"),
+            ("3. FastAPI App", "Validated Pydantic API", "#6366f1"),
+            ("4. SQLite Store", "Requests + CSAT Logs", "#38bdf8"),
+            ("5. Docker + Render", "14m Keep-Warm Cron", "#10b981"),
         ],
         how_bullets=[
             "Containerized the FastAPI + Uvicorn application in a non-root Docker image with built-in /health checks.",
@@ -604,9 +679,11 @@ def render_telemetry_page() -> str:
     )
     body = f"""
 <div class="page-head">
+  <div class="ai-tag">Project 06 · Production Deployment &amp; Telemetry</div>
   <h1>6. Live Public Web App &amp; Pilot Telemetry</h1>
   <p>Real-time SQLite telemetry, pilot user counts, latency, and input/rate-limit guardrails.</p>
 </div>
+{guide}
 <div class="grid-4" style="margin-bottom:20px">
   <div class="card"><div class="kpi-lbl">Active Pilot Users</div><div class="kpi-val" id="u">-</div></div>
   <div class="card"><div class="kpi-lbl">Total Queries</div><div class="kpi-val" id="q">-</div></div>
@@ -615,6 +692,7 @@ def render_telemetry_page() -> str:
 </div>
 <section class="card">
   <div class="prompts-bar" style="margin-top:0;padding-top:0;border-top:none">
+    <div class="prompt-hint">Click any prompt below to execute it:</div>
     <div class="prompts-row">
       <button class="good-chip" onclick="testAsk('pilot-web-1','What is the BI_WH query timeout?',true)">pilot-web-1: What is the BI_WH query timeout?</button>
       <button class="good-chip" onclick="testAsk('pilot-web-2','What is the refund approval limit?',true)">pilot-web-2: What is the refund approval limit?</button>

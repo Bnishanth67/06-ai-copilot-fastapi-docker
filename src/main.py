@@ -69,53 +69,57 @@ PORTFOLIO_HTML = """<!doctype html>
 <title>AI Engineering Portfolio: 6 Live Projects</title>
 <style>
   :root{
-    --bg:#f1f5f9;--card:#ffffff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;
-    --blue:#2563eb;--indigo:#4f46e5;--green:#16a34a;--red:#dc2626;
+    --bg:#050814;--card:rgba(15,23,42,0.82);--border:rgba(148,163,184,0.18);
+    --text:#f1f5f9;--muted:#94a3b8;--cyan:#22d3ee;--indigo:#6366f1;--green:#10b981;--red:#f43f5e;
   }
   *{box-sizing:border-box}
   body{
     margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
-    background:linear-gradient(180deg,#f8fafc 0%,#eef2f6 100%);color:var(--text);min-height:100vh;
-    display:flex;flex-direction:column;
+    color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(34,211,238,0.12), transparent 34%),
+      radial-gradient(circle at 88% 12%, rgba(99,102,241,0.15), transparent 36%),
+      linear-gradient(rgba(148,163,184,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,0.04) 1px, transparent 1px);
+    background-size:100% 100%, 100% 100%, 38px 38px, 38px 38px;
   }
-  .nav-wrap{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+  .nav-wrap{background:rgba(5,8,20,0.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
   .nav{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-  .brand{font-weight:700;font-size:1.05rem;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--text)}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px #dcfce7;display:inline-block}
+  .brand{font-weight:700;font-size:1.05rem;display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--text)}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green), 0 0 0 3px rgba(16,185,129,0.22);display:inline-block}
   .nav-links{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .pill{padding:6px 12px;border-radius:999px;font-size:.81rem;font-weight:600;text-decoration:none;border:1px solid var(--border);color:var(--text);background:#fff;transition:all .15s ease}
-  .pill:hover{border-color:#cbd5e1;background:#f8fafc}
-  .pill.live{background:#dcfce7;color:#166534;border-color:#bbf7d0}
-  .hero{text-align:center;padding:38px 20px 24px}
-  .hero h1{margin:0 0 8px;font-size:2rem;letter-spacing:-.025em}
+  .pill{padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:600;text-decoration:none;border:1px solid var(--border);color:#cbd5e1;background:rgba(15,23,42,0.7);transition:all .15s ease}
+  .pill:hover{border-color:rgba(34,211,238,0.5);color:#fff}
+  .pill.live{background:rgba(16,185,129,0.15);color:#6ee7b7;border-color:rgba(16,185,129,0.35)}
+  .hero{text-align:center;padding:38px 20px 20px;max-width:960px;margin:0 auto}
+  .ai-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#67e8f9;background:rgba(6,182,212,0.12);border:1px solid rgba(34,211,238,0.3);margin-bottom:12px}
+  .hero h1{margin:0 0 10px;font-size:2.15rem;letter-spacing:-.025em;color:#fff}
   .hero p{margin:0;color:var(--muted);font-size:1.02rem}
-  .submeta{margin-top:10px;font-size:.86rem;color:var(--muted)}
-  .grid{max-width:1240px;width:100%;margin:0 auto;padding:12px 24px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:20px;flex:1}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 4px 14px rgba(15,23,42,.04);display:flex;flex-direction:column;gap:12px;transition:transform .16s ease,box-shadow .16s ease}
-  .card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.08)}
+  .submeta{margin-top:10px;font-size:.85rem;color:#67e8f9;letter-spacing:.02em}
+  .start-guide{max-width:1240px;width:calc(100% - 48px);margin:8px auto 18px;background:linear-gradient(135deg,rgba(6,182,212,0.09),rgba(99,102,241,0.09));border:1px solid rgba(34,211,238,0.28);border-radius:14px;padding:13px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:.88rem;color:#e2e8f0}
+  .grid{max-width:1240px;width:100%;margin:0 auto;padding:8px 24px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:20px;flex:1}
+  .card{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 8px 30px rgba(0,0,0,0.32);display:flex;flex-direction:column;gap:12px;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+  .card:hover{transform:translateY(-3px);border-color:rgba(34,211,238,0.45);box-shadow:0 14px 36px rgba(6,182,212,0.14)}
+  .card-tag{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#67e8f9}
   .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .card h2{margin:0;font-size:1.08rem}
+  .card h2{margin:0;font-size:1.1rem;color:#fff}
   .repo-link{font-size:.78rem;color:var(--muted);text-decoration:none;font-weight:600}
-  .repo-link:hover{color:var(--blue)}
-  .desc{margin:0;font-size:.88rem;color:var(--muted);line-height:1.45}
-  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  input,select{padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:.88rem;background:#fff}
-  input.grow{flex:1;min-width:160px}
-  button,a.btn{padding:9px 15px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--indigo));color:#fff;font-weight:600;font-size:.86rem;cursor:pointer;text-decoration:none;display:inline-block;text-align:center;transition:opacity .15s,transform .1s}
-  button:hover,a.btn:hover{opacity:.94}
-  button:active,a.btn:active{transform:scale(.98)}
-  button.sec,a.btn.sec{background:#f8fafc;color:var(--text);border:1px solid var(--border)}
-  .chip{padding:4px 10px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:.78rem;cursor:pointer;border:1px solid #dbeafe}
-  .bar-wrap{background:#e2e8f0;border-radius:999px;height:12px;overflow:hidden}
-  .bar-fill{background:linear-gradient(90deg,var(--blue),var(--indigo));height:100%;transition:width .25s ease}
-  .box{background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:.84rem;line-height:1.45}
-  .badge-ok{display:inline-block;padding:3px 8px;border-radius:6px;background:#dcfce7;color:#166534;font-weight:600;font-size:.78rem}
-  .badge-bad{display:inline-block;padding:3px 8px;border-radius:6px;background:#fee2e2;color:#991b1b;font-weight:600;font-size:.78rem}
+  .repo-link:hover{color:var(--cyan)}
+  .desc{margin:0;font-size:.88rem;color:var(--muted);line-height:1.48}
+  a.btn{padding:10px 16px;border:none;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#6366f1);color:#fff;font-weight:600;font-size:.86rem;cursor:pointer;text-decoration:none;display:inline-block;text-align:center;box-shadow:0 4px 14px rgba(6,182,212,0.25);transition:opacity .15s,transform .1s}
+  a.btn:hover{opacity:.95}
+  .bar-wrap{background:#1e293b;border-radius:999px;height:12px;overflow:hidden;border:1px solid rgba(148,163,184,0.18)}
+  .bar-fill{background:linear-gradient(90deg,#06b6d4,#6366f1);height:100%}
+  .box{background:#090e1f;border:1px solid var(--border);border-radius:10px;padding:12px 13px;font-size:.84rem;line-height:1.45;color:#cbd5e1}
+  .badge-ok{display:inline-block;padding:3px 8px;border-radius:6px;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(16,185,129,0.35);font-weight:600;font-size:.78rem}
+  .badge-bad{display:inline-block;padding:3px 8px;border-radius:6px;background:rgba(244,63,94,0.16);color:#fda4af;border:1px solid rgba(244,63,94,0.35);font-weight:600;font-size:.78rem}
   .kpi-mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .kpi-item{background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-  .kpi-val{font-weight:700;font-size:1.15rem}
+  .kpi-item{background:#090e1f;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .kpi-val{font-weight:700;font-size:1.2rem;color:#fff}
   .kpi-lbl{font-size:.75rem;color:var(--muted)}
   .card-foot{margin-top:auto;padding-top:4px;display:flex;justify-content:space-between;align-items:center}
+  .hint-mini{font-size:.76rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -123,7 +127,7 @@ PORTFOLIO_HTML = """<!doctype html>
   <nav class="nav">
     <a class="brand" href="/"><span class="dot"></span> AI Engineering Portfolio <span style="font-weight:500;font-size:.8rem;color:var(--muted)">by Nishanth</span></a>
     <div class="nav-links">
-      <span class="pill live">Live on Render</span>
+      <span class="pill live">Live AI Systems Online</span>
       <a class="pill" href="/docs" target="_blank">API Docs</a>
       <a class="pill" href="https://github.com/Bnishanth67" target="_blank">GitHub</a>
     </div>
@@ -131,29 +135,36 @@ PORTFOLIO_HTML = """<!doctype html>
 </div>
 
 <header class="hero">
+  <div class="ai-pill">End-to-End Applied AI &amp; ML Systems</div>
   <h1>AI Engineering Portfolio: 6 Live Projects <span style="font-weight:500;font-size:1rem;color:var(--muted)">by Nishanth</span></h1>
-  <p>Real data, verifiable accuracy, and live demos anyone can test.</p>
+  <p>Real data, verifiable accuracy, adversarial guardrails, and interactive AI demos.</p>
   <div class="submeta">Self-Scraped ML · Production RAG · Multi-Agent Guardrails · LoRA Fine-Tuning · MCP Server · FastAPI + Docker</div>
 </header>
 
+<div class="start-guide">
+  <div><strong>How to Explore:</strong> Click <strong>Open Full Demo</strong> on any project card below. Each demo includes guided Green (valid) and Red (adversarial/attack) prompts, live Run History, and an architecture flow diagram.</div>
+</div>
+
 <main class="grid">
   <section class="card">
+    <div class="card-tag">01 · Calibrated Machine Learning</div>
     <div class="card-head">
       <h2>1. NFL Game Winner Predictor</h2>
       <a class="repo-link" href="https://github.com/Bnishanth67/01-sports-match-predictor-ml" target="_blank">Code ↗</a>
     </div>
-    <p class="desc">Trained on 1,341 self-scraped NFL games (2022–2026) with zero future data leakage.</p>
+    <p class="desc">Trained on 1,341 self-scraped NFL games (2022-2026) with zero future data leakage.</p>
     <div class="box">
-      <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px">
+      <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px;color:#fff">
         <span>72.6% Chiefs Win</span><span>27.4% Eagles</span>
       </div>
       <div class="bar-wrap"><div class="bar-fill" style="width:72.6%"></div></div>
       <div style="margin-top:6px;color:var(--muted)">Out-of-time test AUC: 0.7091 · Accuracy: 66.5%</div>
     </div>
-    <div class="card-foot"><a class="btn" href="/nfl">Open Full Demo →</a></div>
+    <div class="card-foot"><a class="btn" href="/nfl">Open Full Demo →</a><span class="hint-mini">Test matchups &amp; guardrails</span></div>
   </section>
 
   <section class="card">
+    <div class="card-tag">02 · Hybrid RAG + Evaluations</div>
     <div class="card-head">
       <h2>2. Document Q&amp;A with Proof</h2>
       <a class="repo-link" href="https://github.com/Bnishanth67/02-enterprise-doc-rag-evals" target="_blank">Code ↗</a>
@@ -162,10 +173,11 @@ PORTFOLIO_HTML = """<!doctype html>
     <div class="box">
       <strong>Sample:</strong> Instant refunds up to $250 need no manager approval. <span class="badge-ok">[KB-03]</span>
     </div>
-    <div class="card-foot"><a class="btn" href="/rag">Open Full Demo →</a></div>
+    <div class="card-foot"><a class="btn" href="/rag">Open Full Demo →</a><span class="hint-mini">Test citations &amp; abstention</span></div>
   </section>
 
   <section class="card">
+    <div class="card-tag">03 · Multi-Agent Supervisor</div>
     <div class="card-head">
       <h2>3. Multi-Step AI Assistant</h2>
       <a class="repo-link" href="https://github.com/Bnishanth67/03-enterprise-ops-multi-agent" target="_blank">Code ↗</a>
@@ -175,10 +187,11 @@ PORTFOLIO_HTML = """<!doctype html>
       <div>1. Query Database ✓ &nbsp; 2. Check Rules ✓ &nbsp; 3. Escalate P1 ✓</div>
       <div style="margin-top:6px"><span class="badge-ok">Safety &amp; $0.05 Cost Cap Active</span></div>
     </div>
-    <div class="card-foot"><a class="btn" href="/agent">Open Full Demo →</a></div>
+    <div class="card-foot"><a class="btn" href="/agent">Open Full Demo →</a><span class="hint-mini">Test PII &amp; prompt injections</span></div>
   </section>
 
   <section class="card">
+    <div class="card-tag">04 · LoRA Fine-Tuning</div>
     <div class="card-head">
       <h2>4. Fine-Tuned Ticket Sorter (LoRA)</h2>
       <a class="repo-link" href="https://github.com/Bnishanth67/04-support-triage-lora-ft" target="_blank">Code ↗</a>
@@ -188,10 +201,11 @@ PORTFOLIO_HTML = """<!doctype html>
       <div><span class="badge-bad">Before (Base): 0% exact JSON match</span></div>
       <div style="margin-top:6px"><span class="badge-ok">After (LoRA r=8): 100% exact JSON match</span></div>
     </div>
-    <div class="card-foot"><a class="btn" href="/lora">Open Full Demo →</a></div>
+    <div class="card-foot"><a class="btn" href="/lora">Open Full Demo →</a><span class="hint-mini">Compare Before vs After JSON</span></div>
   </section>
 
   <section class="card">
+    <div class="card-tag">05 · Model Context Protocol</div>
     <div class="card-head">
       <h2>5. Safe AI Database Bridge (MCP)</h2>
       <a class="repo-link" href="https://github.com/Bnishanth67/05-warehouse-governance-mcp" target="_blank">Code ↗</a>
@@ -200,10 +214,11 @@ PORTFOLIO_HTML = """<!doctype html>
     <div class="box">
       <span class="badge-ok">Read Totals: Allowed</span> &nbsp; <span class="badge-bad">Delete Data: Blocked</span>
     </div>
-    <div class="card-foot"><a class="btn" href="/mcp">Open Full Demo →</a></div>
+    <div class="card-foot"><a class="btn" href="/mcp">Open Full Demo →</a><span class="hint-mini">Test SELECT vs DROP/DELETE</span></div>
   </section>
 
   <section class="card">
+    <div class="card-tag">06 · FastAPI + Docker + Telemetry</div>
     <div class="card-head">
       <h2>6. Live Public Web App</h2>
       <a class="repo-link" href="https://github.com/Bnishanth67/06-ai-copilot-fastapi-docker" target="_blank">Code ↗</a>
@@ -213,10 +228,10 @@ PORTFOLIO_HTML = """<!doctype html>
       <div class="kpi-item"><div class="kpi-val" id="m-users">-</div><div class="kpi-lbl">Active Pilot Users</div></div>
       <div class="kpi-item"><div class="kpi-val" id="m-reqs">-</div><div class="kpi-lbl">Total Queries</div></div>
     </div>
-    <div class="card-foot"><a class="btn" href="/telemetry">Open Telemetry →</a></div>
+    <div class="card-foot"><a class="btn" href="/telemetry">Open Telemetry →</a><span class="hint-mini">Fire live API + CSAT calls</span></div>
   </section>
 </main>
-<footer style="text-align:center;padding:18px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--border);background:#fff">AI Engineering Portfolio by Nishanth</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--border);background:rgba(5,8,20,0.85)">AI Engineering Portfolio by Nishanth</footer>
 <script>
 fetch('/api/metrics').then(r=>r.json()).then(d=>{
   document.getElementById('m-users').innerText = d.active_pilot_users;
