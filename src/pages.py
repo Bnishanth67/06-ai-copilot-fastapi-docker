@@ -8,31 +8,44 @@ from src.service import NFL_TEAM_ELOS
 
 BASE_CSS = """
   :root{
-    --bg:#050814;--card:rgba(15,23,42,0.82);--card-solid:#0f172a;--border:rgba(148,163,184,0.18);
-    --text:#f1f5f9;--muted:#94a3b8;--cyan:#22d3ee;--blue:#3b82f6;--indigo:#6366f1;
+    --bg:#060913;--side:#0a0f1e;--card:#0f172a;--card-solid:#0f172a;--border:rgba(148,163,184,0.16);
+    --text:#f8fafc;--muted:#94a3b8;--cyan:#22d3ee;--blue:#3b82f6;--indigo:#6366f1;
     --green:#10b981;--red:#f43f5e;--amber:#f59e0b;
   }
   *{box-sizing:border-box}
   body{
-    margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
-    color:var(--text);min-height:100vh;display:flex;flex-direction:column;
-    background-color:var(--bg);
+    margin:0;font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;
+    color:var(--text);min-height:100vh;display:flex;background-color:var(--bg);
     background-image:
-      radial-gradient(circle at 12% 10%, rgba(34,211,238,0.11), transparent 34%),
-      radial-gradient(circle at 88% 12%, rgba(99,102,241,0.14), transparent 36%),
-      linear-gradient(rgba(148,163,184,0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(148,163,184,0.04) 1px, transparent 1px);
-    background-size:100% 100%, 100% 100%, 38px 38px, 38px 38px;
+      radial-gradient(circle at 22% 8%, rgba(34,211,238,0.09), transparent 36%),
+      radial-gradient(circle at 86% 14%, rgba(99,102,241,0.11), transparent 38%);
   }
-  .nav-wrap{background:rgba(5,8,20,0.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
-  .nav{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-  .brand{font-weight:700;font-size:1.05rem;display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--text)}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green), 0 0 0 3px rgba(16,185,129,0.22);display:inline-block}
-  .nav-links{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
-  .pill{padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:600;text-decoration:none;border:1px solid var(--border);color:#cbd5e1;background:rgba(15,23,42,0.7);transition:all .15s ease}
-  .pill:hover{border-color:rgba(34,211,238,0.5);color:#fff;background:rgba(30,41,59,0.9)}
-  .pill.active{background:linear-gradient(135deg,#06b6d4,#6366f1);color:#fff;border-color:transparent;box-shadow:0 0 16px rgba(34,211,238,0.28)}
-  .container{max-width:1240px;width:100%;margin:0 auto;padding:26px 24px 48px;flex:1}
+  .sidebar{
+    width:264px;background:var(--side);border-right:1px solid var(--border);
+    padding:20px 16px;display:flex;flex-direction:column;gap:6px;flex-shrink:0;
+    position:sticky;top:0;height:100vh;overflow-y:auto;
+  }
+  .brand{font-weight:700;font-size:.98rem;padding:4px 8px 14px;border-bottom:1px solid var(--border);margin-bottom:8px;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+  .brand-sub{font-weight:400;font-size:.75rem;color:var(--muted);margin-top:2px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green),0 0 0 3px rgba(16,185,129,0.2);flex-shrink:0}
+  .nav-sec{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b;padding:8px 10px 4px}
+  .nav-item{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;color:#cbd5e1;text-decoration:none;font-size:.86rem;font-weight:600;border:1px solid transparent;transition:all .15s ease}
+  .nav-item:hover{background:rgba(30,41,59,0.72);color:#fff}
+  .nav-item.active{background:linear-gradient(135deg,rgba(6,182,212,0.18),rgba(99,102,241,0.2));border-color:rgba(34,211,238,0.35);color:#fff}
+  .nav-tag{font-size:.7rem;font-weight:700;color:#94a3b8;background:rgba(15,23,42,0.8);padding:2px 7px;border-radius:6px;border:1px solid var(--border)}
+  .nav-item.active .nav-tag{color:#67e8f9;border-color:rgba(34,211,238,0.35)}
+  .side-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+  .reach-lbl{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#67e8f9;padding:0 4px}
+  .contact-link{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;background:rgba(15,23,42,0.75);border:1px solid var(--border);color:#e2e8f0;text-decoration:none;font-size:.8rem;font-weight:500;transition:border-color .15s,background .15s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .contact-link:hover{border-color:rgba(34,211,238,0.45);background:rgba(30,41,59,0.85);color:#fff}
+  .contact-link svg{flex-shrink:0;color:var(--cyan)}
+  .profile-box{display:flex;align-items:center;gap:10px;padding:10px 8px 4px;margin-top:2px;border-top:1px solid rgba(148,163,184,0.1)}
+  .avatar{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#06b6d4,#6366f1);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;color:#fff;flex-shrink:0}
+  .profile-name{font-size:.86rem;font-weight:700;color:#fff;line-height:1.2}
+  .profile-role{font-size:.73rem;color:var(--muted)}
+  .workspace{flex:1;display:flex;flex-direction:column;min-width:0}
+  .container{max-width:1220px;width:100%;margin:0 auto;padding:26px 30px 48px;flex:1}
+  @media(max-width:900px){body{flex-direction:column}.sidebar{width:100%;height:auto;position:static;border-right:none;border-bottom:1px solid var(--border)}.container{padding:20px 18px 36px}}
   .page-head{margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px}
   .ai-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.73rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#67e8f9;background:rgba(6,182,212,0.12);border:1px solid rgba(34,211,238,0.3);margin-bottom:8px}
   .page-head h1{margin:0 0 6px;font-size:1.9rem;letter-spacing:-.025em;background:linear-gradient(90deg,#ffffff,#cbd5e1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
@@ -199,17 +212,17 @@ def _arch_section(steps: List[tuple], how_bullets: List[str], tech_stack: List[s
 
 def _layout(title: str, active: str, body: str) -> str:
     links = [
-        ("/", "Overview"),
-        ("/nfl", "1. NFL"),
-        ("/rag", "2. RAG"),
-        ("/agent", "3. Agent"),
-        ("/lora", "4. LoRA"),
-        ("/mcp", "5. MCP"),
-        ("/telemetry", "6. Telemetry"),
+        ("/", "Overview", "6"),
+        ("/nfl", "NFL Predictor", "ML"),
+        ("/rag", "Hybrid RAG", "RRF"),
+        ("/agent", "Multi-Agent", "SQL"),
+        ("/lora", "LoRA Triage", "r=8"),
+        ("/mcp", "MCP Bridge", "RPC"),
+        ("/telemetry", "Telemetry", "Live"),
     ]
     nav_html = "".join(
-        f'<a class="pill {"active" if path == active else ""}" href="{path}">{label}</a>'
-        for path, label in links
+        f'<a class="nav-item {"active" if path == active else ""}" href="{path}"><span>{label}</span><span class="nav-tag">{tag}</span></a>'
+        for path, label, tag in links
     )
     return f"""<!doctype html>
 <html lang="en">
@@ -219,18 +232,39 @@ def _layout(title: str, active: str, body: str) -> str:
 <style>{BASE_CSS}</style>
 </head>
 <body>
-<div class="nav-wrap">
-  <nav class="nav">
-    <a class="brand" href="/"><span class="dot"></span> AI Engineering Portfolio <span style="font-weight:500;font-size:.8rem;color:var(--muted)">by Nishanth</span></a>
-    <div class="nav-links">
-      {nav_html}
-      <a class="pill" href="/docs" target="_blank">API Docs</a>
-      <a class="pill" href="https://github.com/Bnishanth67" target="_blank">GitHub</a>
+<aside class="sidebar">
+  <a class="brand" href="/">
+    <span class="dot"></span>
+    <div>AI Copilot Hub<div class="brand-sub">by Nishanth</div></div>
+  </a>
+  <div class="nav-sec">Workspaces</div>
+  {nav_html}
+  <div class="nav-sec">Resources</div>
+  <a class="nav-item" href="/docs" target="_blank"><span>API Docs</span><span class="nav-tag">OpenAPI</span></a>
+  <a class="nav-item" href="https://github.com/Bnishanth67" target="_blank"><span>GitHub</span><span class="nav-tag">Repos</span></a>
+  <div class="side-foot">
+    <div class="reach-lbl">Reach Out</div>
+    <a class="contact-link" href="https://www.linkedin.com/in/nishanthb6774" target="_blank" rel="noopener">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+      <span>LinkedIn</span>
+    </a>
+    <a class="contact-link" href="mailto:bnishanth67@gmail.com">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/></svg>
+      <span>bnishanth67@gmail.com</span>
+    </a>
+    <div class="profile-box">
+      <div class="avatar">NB</div>
+      <div>
+        <div class="profile-name">Nishanth</div>
+        <div class="profile-role">Applied AI &amp; ML Engineer</div>
+      </div>
     </div>
-  </nav>
+  </div>
+</aside>
+<div class="workspace">
+  <main class="container">{body}</main>
+  <footer>AI Engineering Portfolio by Nishanth</footer>
 </div>
-<main class="container">{body}</main>
-<footer>AI Engineering Portfolio by Nishanth</footer>
 </body></html>"""
 
 
@@ -267,7 +301,7 @@ def render_nfl_page() -> str:
 <div class="page-head">
   <div>
     <div class="ai-tag">Project 01 · Calibrated Machine Learning (32 Teams)</div>
-    <h1>1. NFL Game Winner Predictor</h1>
+    <h1>NFL Game Winner Predictor</h1>
     <p>Trained on 1,341 self-scraped NFL games (2022-2026) with zero future data leakage.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/demo/nfl',{{home:document.getElementById('home').value,away:document.getElementById('away').value,neutral:document.getElementById('neutral').checked}})">Copy cURL</button>
@@ -383,7 +417,7 @@ async function callPredict(home, away, neutral){{
 predict();
 </script>
 """
-    return _layout("1. NFL Game Winner Predictor", "/nfl", body)
+    return _layout("NFL Game Winner Predictor", "/nfl", body)
 
 
 def render_rag_page() -> str:
@@ -411,7 +445,7 @@ def render_rag_page() -> str:
 <div class="page-head">
   <div>
     <div class="ai-tag">Project 02 · Production RAG + 24-Query Evaluations</div>
-    <h1>2. Document Q&amp;A with Proof</h1>
+    <h1>Document Q&amp;A with Proof</h1>
     <p>Ask policy questions across 19 section-aware chunks and verify every answer against exact citations or abstention.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/ask',{{user_id:'rag-demo-user',query:document.getElementById('q').value,strategy:document.getElementById('strat').value}})">Copy cURL</button>
@@ -502,7 +536,7 @@ async function ask(preset){{
 ask();
 </script>
 """
-    return _layout("2. Document Q&A with Proof", "/rag", body)
+    return _layout("Document Q&A with Proof", "/rag", body)
 
 
 def render_agent_page() -> str:
@@ -530,7 +564,7 @@ def render_agent_page() -> str:
 <div class="page-head">
   <div>
     <div class="ai-tag">Project 03 · Multi-Agent Supervisor + Live Tool Trace</div>
-    <h1>3. Multi-Step AI Assistant</h1>
+    <h1>Multi-Step AI Assistant</h1>
     <p>Dynamic intent routing across database, policy, and escalation tools with retries, PII redaction, and a hard cost cap.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/demo/agent',{{text:document.getElementById('q').value,max_cost_usd:parseFloat(document.getElementById('cap').value),simulate_retry:document.getElementById('retry').checked}})">Copy cURL</button>
@@ -636,7 +670,7 @@ async function run(){{
 run();
 </script>
 """
-    return _layout("3. Multi-Step AI Assistant", "/agent", body)
+    return _layout("Multi-Step AI Assistant", "/agent", body)
 
 
 def render_lora_page() -> str:
@@ -664,7 +698,7 @@ def render_lora_page() -> str:
 <div class="page-head">
   <div>
     <div class="ai-tag">Project 04 · Exported LoRA r=8 Adapter + Cost Audit</div>
-    <h1>4. Fine-Tuned Ticket Sorter (LoRA)</h1>
+    <h1>Fine-Tuned Ticket Sorter (LoRA)</h1>
     <p>Live inference with our exported rank-8 LoRA adapter vs. un-tuned base zero-shot on messy support tickets.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/demo/lora',{{text:document.getElementById('t').value}})">Copy cURL</button>
@@ -765,7 +799,7 @@ async function cmp(preset){{
 cmp();
 </script>
 """
-    return _layout("4. Fine-Tuned Ticket Sorter (LoRA)", "/lora", body)
+    return _layout("Fine-Tuned Ticket Sorter (LoRA)", "/lora", body)
 
 
 def render_mcp_page() -> str:
@@ -793,7 +827,7 @@ def render_mcp_page() -> str:
 <div class="page-head">
   <div>
     <div class="ai-tag">Project 05 · Model Context Protocol (Live SQL + JSON-RPC 2.0)</div>
-    <h1>5. Safe AI Database Bridge (MCP)</h1>
+    <h1>Safe AI Database Bridge (MCP)</h1>
     <p>Model Context Protocol server letting AI query warehouse tables and governed metrics safely while blocking writes.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/demo/mcp',{{text:document.getElementById('sql').value,method:'tools/call',tool:'run_guarded_sql'}})">Copy cURL</button>
@@ -883,7 +917,7 @@ async function runMcp(method, tool, text, uri){{
 runSql();
 </script>
 """
-    return _layout("5. Safe AI Database Bridge (MCP)", "/mcp", body)
+    return _layout("Safe AI Database Bridge (MCP)", "/mcp", body)
 
 
 def render_telemetry_page() -> str:
@@ -911,7 +945,7 @@ def render_telemetry_page() -> str:
 <div class="page-head">
   <div>
     <div class="ai-tag">Project 06 · Production Deployment &amp; Live SQLite Telemetry</div>
-    <h1>6. Live Public Web App &amp; Pilot Telemetry</h1>
+    <h1>Live Public Web App &amp; Pilot Telemetry</h1>
     <p>Real-time SQLite telemetry, pilot user counts, latency, CSAT feedback, and rate-limit guardrails.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/ask',{{user_id:'pilot-curl',query:'What is the BI_WH query timeout?'}})">Copy cURL</button>
@@ -1002,4 +1036,4 @@ async function testInvalidFeedback(){{
 load(false);
 </script>
 """
-    return _layout("6. Live Pilot Telemetry", "/telemetry", body)
+    return _layout("Live Pilot Telemetry", "/telemetry", body)
