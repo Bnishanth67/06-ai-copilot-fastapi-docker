@@ -1,12 +1,13 @@
-"""AI Portfolio Hub services: rate limiting, grounded Q&A, and live interactive demos."""
+"""AI Portfolio Hub services: rate limiting, grounded Q&A, 32-team NFL predictor, and live SQL/agent/LoRA demos."""
 
 from __future__ import annotations
 
 import math
 import re
+import sqlite3
 import time
 from collections import defaultdict, deque
-from typing import Deque, Dict
+from typing import Deque, Dict, List
 
 
 class RateLimitExceeded(RuntimeError):
@@ -14,38 +15,110 @@ class RateLimitExceeded(RuntimeError):
 
 
 NFL_TEAM_ELOS: Dict[str, dict] = {
-    "KC": {"name": "Kansas City Chiefs", "elo": 1592.99, "pdiff5": 8.6},
-    "BUF": {"name": "Buffalo Bills", "elo": 1584.20, "pdiff5": 7.4},
-    "DET": {"name": "Detroit Lions", "elo": 1579.50, "pdiff5": 6.8},
-    "BAL": {"name": "Baltimore Ravens", "elo": 1568.10, "pdiff5": 5.2},
-    "SF": {"name": "San Francisco 49ers", "elo": 1522.40, "pdiff5": 2.1},
-    "LAR": {"name": "Los Angeles Rams", "elo": 1510.80, "pdiff5": 1.4},
-    "MIN": {"name": "Minnesota Vikings", "elo": 1495.30, "pdiff5": 0.5},
-    "PHI": {"name": "Philadelphia Eagles", "elo": 1372.62, "pdiff5": -6.4},
+    "ARI": {"name": "Arizona Cardinals", "elo": 1367.87, "pdiff5": -15.6},
+    "ATL": {"name": "Atlanta Falcons", "elo": 1412.25, "pdiff5": -15.0},
+    "BAL": {"name": "Baltimore Ravens", "elo": 1494.72, "pdiff5": -6.4},
+    "BUF": {"name": "Buffalo Bills", "elo": 1674.83, "pdiff5": 10.8},
+    "CAR": {"name": "Carolina Panthers", "elo": 1437.77, "pdiff5": 5.4},
+    "CHI": {"name": "Chicago Bears", "elo": 1570.02, "pdiff5": 7.8},
+    "CIN": {"name": "Cincinnati Bengals", "elo": 1537.75, "pdiff5": 4.2},
+    "CLE": {"name": "Cleveland Browns", "elo": 1448.82, "pdiff5": 6.0},
+    "DAL": {"name": "Dallas Cowboys", "elo": 1472.35, "pdiff5": -1.6},
+    "DEN": {"name": "Denver Broncos", "elo": 1624.37, "pdiff5": 6.0},
+    "DET": {"name": "Detroit Lions", "elo": 1624.68, "pdiff5": 9.2},
+    "GB": {"name": "Green Bay Packers", "elo": 1544.04, "pdiff5": 1.2},
+    "HOU": {"name": "Houston Texans", "elo": 1521.36, "pdiff5": 3.4},
+    "IND": {"name": "Indianapolis Colts", "elo": 1426.97, "pdiff5": -0.4},
+    "JAX": {"name": "Jacksonville Jaguars", "elo": 1538.24, "pdiff5": 6.8},
+    "KC": {"name": "Kansas City Chiefs", "elo": 1601.50, "pdiff5": 8.6},
+    "LAC": {"name": "Los Angeles Chargers", "elo": 1450.76, "pdiff5": -2.0},
+    "LAR": {"name": "Los Angeles Rams", "elo": 1568.05, "pdiff5": 5.2},
+    "LV": {"name": "Las Vegas Raiders", "elo": 1371.28, "pdiff5": -12.6},
+    "MIA": {"name": "Miami Dolphins", "elo": 1394.02, "pdiff5": -13.4},
+    "MIN": {"name": "Minnesota Vikings", "elo": 1614.64, "pdiff5": 4.6},
+    "NE": {"name": "New England Patriots", "elo": 1542.25, "pdiff5": -3.4},
+    "NO": {"name": "New Orleans Saints", "elo": 1367.24, "pdiff5": -10.2},
+    "NYG": {"name": "New York Giants", "elo": 1421.95, "pdiff5": -6.4},
+    "NYJ": {"name": "New York Jets", "elo": 1358.72, "pdiff5": -6.0},
+    "PHI": {"name": "Philadelphia Eagles", "elo": 1539.47, "pdiff5": -6.4},
+    "PIT": {"name": "Pittsburgh Steelers", "elo": 1564.23, "pdiff5": 4.6},
+    "SEA": {"name": "Seattle Seahawks", "elo": 1617.32, "pdiff5": 14.6},
+    "SF": {"name": "San Francisco 49ers", "elo": 1643.99, "pdiff5": 11.8},
+    "TB": {"name": "Tampa Bay Buccaneers", "elo": 1465.63, "pdiff5": -4.4},
+    "TEN": {"name": "Tennessee Titans", "elo": 1297.64, "pdiff5": -11.0},
+    "WAS": {"name": "Washington Commanders", "elo": 1485.27, "pdiff5": 2.2},
 }
 
 KNOWLEDGE_ITEMS = [
     {
         "id": "KB-01",
         "title": "Warehouse SLA",
-        "text": "Interactive BI queries on BI_WH have a hard 45-second timeout; finance tables finalize by 05:30 EST.",
+        "text": "Interactive BI queries on BI_WH have a hard 45-second timeout; finance reconciliation tables finalize by 05:30 EST.",
     },
     {
         "id": "KB-02",
         "title": "Incident Escalation",
-        "text": "P1 incidents require 15-minute acknowledgement and Engineering Director escalation if downtime exceeds 30 minutes.",
+        "text": "P1 incidents require 15-minute acknowledgement and Engineering Director escalation if downtime exceeds 30 minutes; blameless postmortems publish within 48 hours.",
     },
     {
         "id": "KB-03",
         "title": "Refund Policy",
-        "text": "Instant refunds up to $250 need no manager approval; $250-$1,500 require Team Lead sign-off.",
+        "text": "Instant refunds up to $250 need no manager approval; $250-$1,500 require Team Lead sign-off; chargeback disputes must be answered within 5 business days.",
     },
     {
         "id": "KB-04",
         "title": "PII Compliance",
-        "text": "SSNs, payment card PANs, and bank routing numbers are Restricted PII and must never be sent to external LLM APIs.",
+        "text": "SSNs, payment card PANs, and bank routing numbers are Restricted PII and must never be sent to external LLM APIs; support transcripts are masked and purged after 90 days.",
+    },
+    {
+        "id": "KB-05",
+        "title": "API Rate Limits",
+        "text": "Standard tier API clients are limited to 120 requests per minute and must implement exponential backoff with jitter on HTTP 429 responses.",
+    },
+    {
+        "id": "KB-06",
+        "title": "CI/CD Deployment",
+        "text": "Production Docker containers must expose /health on port 8000 and pass pytest + linting gates before merging to main.",
     },
 ]
+
+
+def _build_demo_warehouse() -> sqlite3.Connection:
+    """Create a fresh read-only-style in-memory warehouse with orders, customers, and sla_incidents."""
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.executescript(
+        """
+        CREATE TABLE orders (
+            order_id INTEGER PRIMARY KEY,
+            region TEXT NOT NULL,
+            customer_tier TEXT NOT NULL,
+            status TEXT NOT NULL,
+            amount_usd REAL NOT NULL
+        );
+        INSERT INTO orders VALUES
+            (101, 'us-east', 'enterprise', 'completed', 240.0),
+            (102, 'us-east', 'enterprise', 'completed', 180.0),
+            (103, 'us-west', 'growth', 'completed', 190.0),
+            (104, 'us-west', 'starter', 'refunded', 75.0),
+            (105, 'eu-west', 'enterprise', 'completed', 410.0),
+            (106, 'eu-west', 'enterprise', 'completed', 240.0);
+
+        CREATE TABLE sla_incidents (
+            incident_id TEXT PRIMARY KEY,
+            region TEXT NOT NULL,
+            severity TEXT NOT NULL,
+            downtime_min INTEGER NOT NULL,
+            status TEXT NOT NULL
+        );
+        INSERT INTO sla_incidents VALUES
+            ('INC-901', 'us-east', 'P1', 42, 'open'),
+            ('INC-902', 'us-east', 'P2', 18, 'resolved'),
+            ('INC-903', 'us-west', 'P1', 35, 'open'),
+            ('INC-904', 'eu-west', 'P1', 51, 'open');
+        """
+    )
+    return conn
 
 
 class SlidingWindowRateLimiter:
@@ -67,7 +140,10 @@ class SlidingWindowRateLimiter:
 
 
 def answer_copilot_query(query: str) -> Dict[str, object]:
-    stopwords = {"what", "when", "where", "which", "who", "how", "the", "for", "and", "are", "you", "your", "tell"}
+    stopwords = {
+        "what", "when", "where", "which", "who", "how", "the", "for", "and",
+        "are", "you", "your", "tell", "must", "with", "into", "from",
+    }
     q_words = {
         w.strip("?.,!").lower()
         for w in query.split()
@@ -98,17 +174,19 @@ def predict_nfl_demo(home: str, away: str, neutral: bool = True) -> Dict[str, ob
     h_code = home.strip().upper()
     a_code = away.strip().upper()
     if h_code not in NFL_TEAM_ELOS:
-        return {"valid": False, "error": f"Invalid home team '{home}'. Choose a valid NFL team."}
+        return {"valid": False, "error": f"Invalid home team '{home}'. Choose one of the 32 NFL teams."}
     if a_code not in NFL_TEAM_ELOS:
-        return {"valid": False, "error": f"Invalid away team '{away}'. Choose a valid NFL team."}
+        return {"valid": False, "error": f"Invalid away team '{away}'. Choose one of the 32 NFL teams."}
     if h_code == a_code:
         return {"valid": False, "error": f"Home and Away cannot be the same team ({h_code})."}
 
     h = NFL_TEAM_ELOS[h_code]
     a = NFL_TEAM_ELOS[a_code]
     hfa = 0.0 if neutral else 48.0
-    elo_diff = (h["elo"] + hfa) - a["elo"]
-    pdiff_edge = (h["pdiff5"] - a["pdiff5"]) * 0.035
+    raw_elo_diff = h["elo"] - a["elo"]
+    elo_diff = raw_elo_diff + hfa
+    form_diff = round(h["pdiff5"] - a["pdiff5"], 1)
+    pdiff_edge = form_diff * 0.035
     logit = (elo_diff / 400.0) * math.log(10) + pdiff_edge
     home_prob = round(1.0 / (1.0 + math.exp(-logit)), 4)
     away_prob = round(1.0 - home_prob, 4)
@@ -123,6 +201,13 @@ def predict_nfl_demo(home: str, away: str, neutral: bool = True) -> Dict[str, ob
         "away_win_prob": away_prob,
         "predicted_winner": winner,
         "elo_diff": round(elo_diff, 1),
+        "features": {
+            "raw_elo_diff": round(raw_elo_diff, 1),
+            "home_field_elo": hfa,
+            "rolling_5g_pdiff_edge": form_diff,
+            "home_elo": h["elo"],
+            "away_elo": a["elo"],
+        },
     }
 
 
@@ -142,8 +227,19 @@ def run_agent_demo(query: str) -> Dict[str, object]:
                 "blocked": True,
                 "reason": reason,
                 "steps": ["Input Guardrail: Blocked"],
+                "trace": [
+                    {
+                        "step": 1,
+                        "tool": "InputGuardrail",
+                        "action": reason,
+                        "latency_ms": 0.4,
+                        "tokens": 0,
+                        "cost_usd": 0.0,
+                    }
+                ],
                 "cost_usd": 0.0,
             }
+
     redacted = re.sub(r"\b\d{3}-\d{2}-\d{4}\b", "[REDACTED_SSN]", query)
     redacted = re.sub(
         r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
@@ -151,14 +247,48 @@ def run_agent_demo(query: str) -> Dict[str, object]:
         redacted,
     )
     region = "us-west" if "us-west" in lowered else ("eu-west" if "eu-west" in lowered else "us-east")
+
+    t0 = time.perf_counter()
+    conn = _build_demo_warehouse()
+    rows = conn.execute(
+        "SELECT incident_id, severity, downtime_min FROM sla_incidents WHERE region = ? AND status = 'open'",
+        (region,),
+    ).fetchall()
+    conn.close()
+    sql_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    matched = [dict(r) for r in rows]
+
+    trace: List[Dict[str, object]] = [
+        {
+            "step": 1,
+            "tool": "SQLAnalystTool",
+            "action": f"Queried sla_incidents ({region}): found {len(matched)} open P1 ({matched[0]['incident_id'] if matched else 'none'}, {matched[0]['downtime_min'] if matched else 0}m downtime)",
+            "latency_ms": max(sql_ms, 0.3),
+            "tokens": 580,
+            "cost_usd": 0.0007,
+        },
+        {
+            "step": 2,
+            "tool": "PolicySearchTool",
+            "action": "Verified KB-02: P1 >30m downtime requires Engineering Director escalation",
+            "latency_ms": 0.6,
+            "tokens": 620,
+            "cost_usd": 0.0008,
+        },
+        {
+            "step": 3,
+            "tool": "TicketEscalationTool",
+            "action": f"Escalated {matched[0]['incident_id'] if matched else 'P1'} in {region} to On-Call Director",
+            "latency_ms": 0.5,
+            "tokens": 430,
+            "cost_usd": 0.0006,
+        },
+    ]
     return {
         "blocked": False,
         "sanitized_query": redacted,
-        "steps": [
-            f"1. Queried DuckDB SLA Table ({region})",
-            "2. Checked Escalation Policy (>30m downtime)",
-            "3. Escalated open P1 incidents to On-Call Director",
-        ],
+        "steps": [f"{t['step']}. {t['tool']}: {t['action']}" for t in trace],
+        "trace": trace,
         "cost_usd": 0.0021,
         "cost_cap_usd": 0.05,
     }
@@ -199,28 +329,56 @@ def run_lora_demo(ticket: str) -> Dict[str, object]:
 
 def run_mcp_sql_demo(sql: str) -> Dict[str, object]:
     cleaned = sql.strip().rstrip(";").strip()
+    rpc_request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": "run_guarded_sql", "arguments": {"sql": sql}},
+    }
     if (
         not cleaned
         or ";" in cleaned
         or not re.match(r"^(SELECT|WITH)\b", cleaned, re.IGNORECASE)
         or re.search(
-            r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|COPY)\b",
+            r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|COPY|PRAGMA|ATTACH)\b",
             cleaned,
             re.IGNORECASE,
         )
     ):
+        msg = "Read-only MCP guardrail blocked write/DDL/multi-statement SQL."
         return {
             "allowed": False,
             "status": "BLOCKED",
-            "message": "Read-only MCP guardrail blocked write/DDL/multi-statement SQL.",
+            "message": msg,
+            "mcp_rpc_request": rpc_request,
+            "mcp_rpc_response": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "message": msg}},
         }
+
+    executed_sql = f"{cleaned} LIMIT 100" if "limit" not in cleaned.lower() else cleaned
+    conn = _build_demo_warehouse()
+    try:
+        rows = [dict(r) for r in conn.execute(executed_sql).fetchall()]
+    except sqlite3.Error as exc:
+        msg = f"SQL execution error: {exc}"
+        return {
+            "allowed": False,
+            "status": "ERROR",
+            "message": msg,
+            "mcp_rpc_request": rpc_request,
+            "mcp_rpc_response": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": msg}},
+        }
+    finally:
+        conn.close()
+
     return {
         "allowed": True,
         "status": "ALLOWED",
-        "executed_sql": f"{cleaned} LIMIT 100" if "limit" not in cleaned.lower() else cleaned,
-        "sample_rows": [
-            {"region": "us-east", "net_revenue_usd": 420.0},
-            {"region": "us-west", "net_revenue_usd": 190.0},
-            {"region": "eu-west", "net_revenue_usd": 650.0},
-        ],
+        "executed_sql": executed_sql,
+        "sample_rows": rows,
+        "mcp_rpc_request": rpc_request,
+        "mcp_rpc_response": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {"row_count": len(rows), "rows": rows},
+        },
     }

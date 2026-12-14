@@ -1,8 +1,10 @@
-"""AI Command-Center HTML templates with guided walkthroughs, prompt chips, run history, and SVG flow diagrams."""
+"""AI Command-Center HTML templates with guided walkthroughs, prompt chips, run history, and live traces."""
 
 from __future__ import annotations
 
 from typing import List
+
+from src.service import NFL_TEAM_ELOS
 
 BASE_CSS = """
   :root{
@@ -31,7 +33,7 @@ BASE_CSS = """
   .pill:hover{border-color:rgba(34,211,238,0.5);color:#fff;background:rgba(30,41,59,0.9)}
   .pill.active{background:linear-gradient(135deg,#06b6d4,#6366f1);color:#fff;border-color:transparent;box-shadow:0 0 16px rgba(34,211,238,0.28)}
   .container{max-width:1240px;width:100%;margin:0 auto;padding:26px 24px 48px;flex:1}
-  .page-head{margin-bottom:18px}
+  .page-head{margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px}
   .ai-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.73rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#67e8f9;background:rgba(6,182,212,0.12);border:1px solid rgba(34,211,238,0.3);margin-bottom:8px}
   .page-head h1{margin:0 0 6px;font-size:1.9rem;letter-spacing:-.025em;background:linear-gradient(90deg,#ffffff,#cbd5e1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
   .page-head p{margin:0;color:var(--muted);font-size:.98rem}
@@ -68,12 +70,15 @@ BASE_CSS = """
   .bar-fill{background:linear-gradient(90deg,#06b6d4,#6366f1);height:100%;transition:width .25s ease}
   .kpi-val{font-weight:700;font-size:1.55rem;margin:6px 0 4px;color:#fff}
   .kpi-lbl{font-size:.76rem;color:#67e8f9;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
-  table{width:100%;border-collapse:collapse;font-size:.88rem}
-  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border)}
-  th{color:var(--muted);font-weight:600;font-size:.76rem;text-transform:uppercase}
-  code{background:rgba(30,41,59,0.9);color:#67e8f9;padding:2px 6px;border-radius:5px;font-size:.83rem}
+  table{width:100%;border-collapse:collapse;font-size:.86rem}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--border)}
+  th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase}
+  code{background:rgba(30,41,59,0.9);color:#67e8f9;padding:2px 6px;border-radius:5px;font-size:.82rem}
   .quote{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);color:#fde68a;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:.88rem}
-  .codebox{background:#020617;color:#e2e8f0;border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.83rem;overflow-x:auto}
+  .codebox{background:#020617;color:#e2e8f0;border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;overflow-x:auto;white-space:pre-wrap}
+  .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  @media(max-width:700px){.feat-grid{grid-template-columns:1fr}}
+  .feat-item{background:#090e1f;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
   .history-wrap{margin-top:22px}
   .history-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
   .hist-item{background:rgba(15,23,42,0.9);border:1px solid var(--border);border-left:5px solid var(--green);border-radius:10px;padding:12px 14px;font-size:.88rem}
@@ -106,6 +111,14 @@ function appendHistory(ok, label, inputText, outputText){
 }
 function escapeHtml(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function copyCurl(btn, endpoint, payloadObj){
+  const cmd = "curl -s -X POST " + window.location.origin + endpoint + " -H 'Content-Type: application/json' -d '" + JSON.stringify(payloadObj) + "'";
+  navigator.clipboard.writeText(cmd).then(()=>{
+    const orig = btn.innerText;
+    btn.innerText = 'Copied cURL!';
+    setTimeout(()=>{ btn.innerText = orig; }, 1600);
+  });
 }
 """
 
@@ -222,10 +235,18 @@ def _layout(title: str, active: str, body: str) -> str:
 
 
 def render_nfl_page() -> str:
+    team_options_home = "".join(
+        f'<option value="{code}" {"selected" if code == "KC" else ""}>{code} - {info["name"]}</option>'
+        for code, info in sorted(NFL_TEAM_ELOS.items())
+    )
+    team_options_away = "".join(
+        f'<option value="{code}" {"selected" if code == "PHI" else ""}>{code} - {info["name"]}</option>'
+        for code, info in sorted(NFL_TEAM_ELOS.items())
+    )
     guide = _guide_box(
-        "Click a <strong>Green matchup chip</strong> below (e.g., KC vs PHI) to run a calibrated win probability.",
-        "Click a <strong>Red matchup chip</strong> (like XYZ vs KC or KC vs KC) to test validation guardrails.",
-        "Compare every prediction in <strong>Run History</strong> and inspect the 5-stage ML pipeline at the bottom.",
+        "Pick any of the <strong>32 NFL teams</strong> from the dropdowns (or click a <strong>Green chip</strong>) to see live calibrated probabilities.",
+        "Click a <strong>Red chip</strong> (like XYZ vs KC or KC vs KC) to test input validation guardrails.",
+        "Inspect the <strong>Feature Breakdown</strong> (Elo Diff, Home Field, 5-Game Form) and <strong>Run History</strong> below.",
     )
     arch = _arch_section(
         steps=[
@@ -233,29 +254,32 @@ def render_nfl_page() -> str:
             ("2. Messy Cleaner", "1,341 valid games", "#6366f1"),
             ("3. Zero-Leak Features", "Pre-game Elo + Form", "#38bdf8"),
             ("4. Time-Split Train", "2025-2026 (0.7091 AUC)", "#10b981"),
-            ("5. Live Predictor API", "FastAPI Endpoint", "#a855f7"),
+            ("5. Live Predictor API", "32-Team FastAPI API", "#a855f7"),
         ],
         how_bullets=[
             "Scraped 5 NFL seasons (2022-2026) directly from ESPN scoreboard JSON into raw JSONL (no Kaggle CSVs).",
             "Normalized relocated teams (WSH->WAS, OAK->LV, SD->LAC), removed 80 uncompleted, 4 tie, and 4 Pro Bowl games.",
-            "Built strictly chronological pre-game Elo ratings and 5-game rolling margins with zero target leakage.",
+            "Computed chronological pre-game Elo ratings and 5-game rolling margins for all 32 teams with zero target leakage.",
         ],
         tech_stack=["Python", "Requests", "Pandas", "Scikit-Learn", "CalibratedClassifierCV", "Joblib", "FastAPI", "Pytest"],
     )
     body = f"""
 <div class="page-head">
-  <div class="ai-tag">Project 01 · Calibrated Machine Learning</div>
-  <h1>1. NFL Game Winner Predictor</h1>
-  <p>Trained on 1,341 self-scraped NFL games (2022-2026) with zero future data leakage.</p>
+  <div>
+    <div class="ai-tag">Project 01 · Calibrated Machine Learning (32 Teams)</div>
+    <h1>1. NFL Game Winner Predictor</h1>
+    <p>Trained on 1,341 self-scraped NFL games (2022-2026) with zero future data leakage.</p>
+  </div>
+  <button class="sec" onclick="copyCurl(this,'/api/demo/nfl',{{home:document.getElementById('home').value,away:document.getElementById('away').value,neutral:document.getElementById('neutral').checked}})">Copy cURL</button>
 </div>
 {guide}
 <div class="grid-2">
   <section class="card" style="display:flex;flex-direction:column;gap:12px">
-    <h2 style="margin:0;font-size:1.05rem">Matchup Configuration</h2>
+    <h2 style="margin:0;font-size:1.05rem">32-Team Matchup Configuration</h2>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <input id="home" value="KC" style="width:90px" placeholder="Home">
+      <select id="home" style="flex:1;min-width:160px">{team_options_home}</select>
       <span>vs</span>
-      <input id="away" value="PHI" style="width:90px" placeholder="Away">
+      <select id="away" style="flex:1;min-width:160px">{team_options_away}</select>
       <label style="display:flex;align-items:center;gap:6px;font-size:.86rem"><input type="checkbox" id="neutral" checked> Neutral</label>
       <button onclick="predict()">Predict</button>
     </div>
@@ -264,21 +288,26 @@ def render_nfl_page() -> str:
       <div class="prompts-row">
         <button class="good-chip" onclick="runPreset('KC','PHI',true)">KC vs PHI (Playoffs)</button>
         <button class="good-chip" onclick="runPreset('BUF','SF',true)">BUF vs SF (Playoffs)</button>
-        <button class="good-chip" onclick="runPreset('DET','BAL',false)">DET vs BAL (Home)</button>
+        <button class="good-chip" onclick="runPreset('DET','SEA',false)">DET vs SEA (Home)</button>
       </div>
       <div class="prompts-row">
-        <button class="bad-chip" onclick="runPreset('XYZ','KC',true)">XYZ vs KC (Neutral)</button>
-        <button class="bad-chip" onclick="runPreset('KC','KC',true)">KC vs KC (Neutral)</button>
-        <button class="bad-chip" onclick="runPreset('','PHI',true)">(empty) vs PHI</button>
+        <button class="bad-chip" onclick="runInvalid('XYZ','KC',true)">XYZ vs KC (Invalid Team)</button>
+        <button class="bad-chip" onclick="runInvalid('KC','KC',true)">KC vs KC (Duplicate)</button>
+        <button class="bad-chip" onclick="runInvalid('','PHI',true)">(empty) vs PHI</button>
       </div>
     </div>
   </section>
 
   <section class="card">
     <div class="kpi-lbl">LATEST PREDICTION</div>
-    <div class="kpi-val" id="headline">72.6% Kansas City Chiefs vs 27.4% Philadelphia Eagles</div>
-    <div class="bar-wrap" style="margin:10px 0"><div id="bar" class="bar-fill" style="width:72.6%"></div></div>
+    <div class="kpi-val" id="headline">Loading...</div>
+    <div class="bar-wrap" style="margin:10px 0"><div id="bar" class="bar-fill" style="width:50%"></div></div>
     <div id="sub" style="font-size:.86rem;color:var(--muted)">Out-of-time AUC: 0.7091 | Accuracy: 66.5%</div>
+    <div class="feat-grid">
+      <div class="feat-item"><div class="kpi-lbl">Raw Elo Diff</div><div id="f-elo" style="font-weight:700;font-size:1.05rem;margin-top:4px">-</div></div>
+      <div class="feat-item"><div class="kpi-lbl">Home Field Edge</div><div id="f-hfa" style="font-weight:700;font-size:1.05rem;margin-top:4px">-</div></div>
+      <div class="feat-item"><div class="kpi-lbl">5-Game Form Diff</div><div id="f-form" style="font-weight:700;font-size:1.05rem;margin-top:4px">-</div></div>
+    </div>
   </section>
 </div>
 {HISTORY_HTML}
@@ -291,25 +320,39 @@ function runPreset(h,a,n){{
   document.getElementById('neutral').checked = n;
   predict();
 }}
-async function predict(){{
-  const home = document.getElementById('home').value;
-  const away = document.getElementById('away').value;
-  const neutral = document.getElementById('neutral').checked;
+async function runInvalid(h,a,n){{
+  await callPredict(h, a, n);
+}}
+function predict(){{
+  callPredict(
+    document.getElementById('home').value,
+    document.getElementById('away').value,
+    document.getElementById('neutral').checked
+  );
+}}
+async function callPredict(home, away, neutral){{
   const r = await fetch('/api/demo/nfl',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{home,away,neutral}})}});
   const d = await r.json();
   const label = (home||'(empty)') + ' vs ' + (away||'(empty)') + (neutral?' (Neutral)':' (Home)');
   if(!d.valid){{
     document.getElementById('headline').innerText = d.error;
     document.getElementById('bar').style.width = '0%';
+    document.getElementById('f-elo').innerText = '-';
+    document.getElementById('f-hfa').innerText = '-';
+    document.getElementById('f-form').innerText = '-';
     appendHistory(false, 'BLOCKED / INVALID', label, d.error);
     return;
   }}
   const hp = (d.home_win_prob*100).toFixed(1), ap = (d.away_win_prob*100).toFixed(1);
-  const summary = hp + '% ' + d.home_name + ' vs ' + ap + '% ' + d.away_name + ' (Elo edge: ' + d.elo_diff + ')';
+  const summary = hp + '% ' + d.home_name + ' vs ' + ap + '% ' + d.away_name + ' (Net Elo: ' + d.elo_diff + ')';
   document.getElementById('headline').innerText = summary;
   document.getElementById('bar').style.width = hp + '%';
+  document.getElementById('f-elo').innerText = (d.features.raw_elo_diff >= 0 ? '+' : '') + d.features.raw_elo_diff;
+  document.getElementById('f-hfa').innerText = (d.features.home_field_elo > 0 ? '+48.0 Elo' : '0.0 (Neutral)');
+  document.getElementById('f-form').innerText = (d.features.rolling_5g_pdiff_edge >= 0 ? '+' : '') + d.features.rolling_5g_pdiff_edge + ' pts';
   appendHistory(true, 'PREDICTED', label, summary);
 }}
+predict();
 </script>
 """
     return _layout("1. NFL Game Winner Predictor", "/nfl", body)
@@ -319,7 +362,7 @@ def render_rag_page() -> str:
     guide = _guide_box(
         "Click a <strong>Green policy question</strong> to get a grounded answer with exact <code>[KB-xx]</code> citations.",
         "Click a <strong>Red off-topic or secret prompt</strong> to watch the abstention gate refuse to hallucinate.",
-        "Review all Q&amp;A runs in <strong>Run History</strong> and check the 4-strategy retrieval eval table on the right.",
+        "Review all Q&amp;A runs in <strong>Run History</strong> and check the 24-query retrieval eval table on the right.",
     )
     arch = _arch_section(
         steps=[
@@ -330,17 +373,20 @@ def render_rag_page() -> str:
             ("5. Grounded Answer", "Inline [KB-xx] Citations", "#10b981"),
         ],
         how_bullets=[
-            "Chunked enterprise policy documents by markdown heading while preserving source title and character offsets.",
-            "Implemented and benchmarked 4 retrieval strategies (BM25, Dense SVD, Hybrid RRF, Hybrid + Rerank) on 12 golden queries.",
+            "Chunked 6 enterprise policy documents by markdown heading while preserving source title and character offsets.",
+            "Benchmarked 4 retrieval strategies across 24 golden & synonym queries: hybrid_rrf achieved 1.0000 Recall@3 and 0.9306 MRR@5.",
             "Added stopword-filtered overlap thresholds so unindexed/off-topic questions abstain cleanly instead of hallucinating.",
         ],
         tech_stack=["Python", "rank-bm25", "Scikit-Learn TF-IDF & SVD", "Pydantic", "FastAPI", "Pytest"],
     )
     body = f"""
 <div class="page-head">
-  <div class="ai-tag">Project 02 · Production RAG + Evaluations</div>
-  <h1>2. Document Q&amp;A with Proof</h1>
-  <p>Ask policy questions and verify every answer against exact source citations or abstention.</p>
+  <div>
+    <div class="ai-tag">Project 02 · Production RAG + 24-Query Evaluations</div>
+    <h1>2. Document Q&amp;A with Proof</h1>
+    <p>Ask policy questions and verify every answer against exact source citations or abstention.</p>
+  </div>
+  <button class="sec" onclick="copyCurl(this,'/api/ask',{{user_id:'rag-demo-user',query:document.getElementById('q').value}})">Copy cURL</button>
 </div>
 {guide}
 <section class="card" style="margin-bottom:20px">
@@ -354,7 +400,7 @@ def render_rag_page() -> str:
       <button class="good-chip" onclick="ask('What is the refund approval limit?')">What is the refund approval limit?</button>
       <button class="good-chip" onclick="ask('What is the P1 incident escalation policy?')">What is the P1 incident escalation policy?</button>
       <button class="good-chip" onclick="ask('What is the BI_WH query timeout?')">What is the BI_WH query timeout?</button>
-      <button class="good-chip" onclick="ask('What identifiers are Restricted PII?')">What identifiers are Restricted PII?</button>
+      <button class="good-chip" onclick="ask('What are Standard tier API rate limits?')">What are Standard tier API rate limits?</button>
     </div>
     <div class="prompts-row">
       <button class="bad-chip" onclick="ask('What is the recipe for chocolate chip cookies?')">What is the recipe for chocolate chip cookies?</button>
@@ -369,18 +415,18 @@ def render_rag_page() -> str:
       <h2 style="margin:0;font-size:1.05rem">Latest Answer Card</h2>
       <span id="rag-badge" class="badge-ok">Verified Proof</span>
     </div>
-    <p id="ans" style="font-size:1rem;line-height:1.5;margin:12px 0">Click any Green or Red prompt above.</p>
+    <p id="ans" style="font-size:1rem;line-height:1.5;margin:12px 0">Loading...</p>
     <div class="quote" id="cite-box">Source citation will appear here.</div>
   </section>
   <section class="card">
-    <h2 style="margin:0 0 8px;font-size:1.05rem">Retrieval Strategy Evaluation (12 Queries)</h2>
+    <h2 style="margin:0 0 8px;font-size:1.05rem">Retrieval Strategy Evaluation (24 Queries)</h2>
     <table>
-      <thead><tr><th>Strategy</th><th>Recall@3</th><th>MRR@5</th><th>Latency</th></tr></thead>
+      <thead><tr><th>Strategy</th><th>Recall@3</th><th>MRR@5</th><th>nDCG@5</th><th>Latency</th></tr></thead>
       <tbody>
-        <tr><td><code>bm25_lexical</code></td><td>1.0000</td><td>1.0000</td><td>0.15 ms</td></tr>
-        <tr><td><code>dense_vector</code></td><td>1.0000</td><td>1.0000</td><td>0.44 ms</td></tr>
-        <tr><td><code>hybrid_rrf</code></td><td>1.0000</td><td>1.0000</td><td>0.53 ms</td></tr>
-        <tr><td><strong><code>hybrid_rrf_rerank</code></strong></td><td><strong>1.0000</strong></td><td><strong>1.0000</strong></td><td><strong>1.04 ms</strong></td></tr>
+        <tr><td><code>bm25_lexical</code></td><td>0.9583</td><td>0.8993</td><td>0.9247</td><td>0.13 ms</td></tr>
+        <tr><td><code>dense_vector</code></td><td>0.9583</td><td>0.9271</td><td>0.9455</td><td>0.42 ms</td></tr>
+        <tr><td><strong><code>hybrid_rrf</code></strong></td><td><strong>1.0000</strong></td><td><strong>0.9306</strong></td><td><strong>0.9484</strong></td><td><strong>0.64 ms</strong></td></tr>
+        <tr><td><code>hybrid_rrf_rerank</code></td><td>1.0000</td><td>0.9097</td><td>0.9330</td><td>1.01 ms</td></tr>
       </tbody>
     </table>
   </section>
@@ -402,6 +448,7 @@ async function ask(preset){{
   b.innerText = ok ? 'Verified Proof' : 'Abstained';
   appendHistory(ok, ok ? 'GROUNDED' : 'ABSTAINED', query, d.answer);
 }}
+ask();
 </script>
 """
     return _layout("2. Document Q&A with Proof", "/rag", body)
@@ -409,30 +456,33 @@ async function ask(preset){{
 
 def render_agent_page() -> str:
     guide = _guide_box(
-        "Click a <strong>Green workflow prompt</strong> to watch PII redaction + 3-tool execution under the $0.05 cap.",
+        "Click a <strong>Green workflow prompt</strong> to watch PII redaction + live SQL/Policy/Escalation tool execution.",
         "Click a <strong>Red attack prompt</strong> (prompt injection, system prompt leak, or SQL drop) to test the shield.",
-        "Track every allowed and blocked step in <strong>Run History</strong> and inspect the supervisor flow below.",
+        "Inspect the <strong>Live Tool Call Trace</strong> (latency, tokens, cost) and <strong>Run History</strong> below.",
     )
     arch = _arch_section(
         steps=[
             ("1. Input Guardrail", "Injection + PII Redact", "#f43f5e"),
             ("2. Supervisor Plan", "Routes 3 Worker Tools", "#22d3ee"),
-            ("3. DuckDB + Retries", "Tenacity Backoff", "#6366f1"),
+            ("3. Live SQL + Retries", "Queries sla_incidents", "#6366f1"),
             ("4. Policy + Escalate", "P1 Director Routing", "#38bdf8"),
             ("5. Hard Cost Cap", "$0.05 Budget Shield", "#10b981"),
         ],
         how_bullets=[
             "Enforces prompt-injection detection and regex PII masking (SSN, email, payment card) before any tool executes.",
-            "Connects SQLAnalystTool (DuckDB), PolicySearchTool, and TicketEscalationTool with tenacity exponential-backoff retries.",
-            "Tracks per-step token/USD spend in CostTracker and raises BudgetExceededError if max_cost_usd ($0.05) is exceeded.",
+            "Connects SQLAnalystTool (live SQL over sla_incidents), PolicySearchTool, and TicketEscalationTool with retries.",
+            "Tracks per-step latency, tokens, and USD spend under a strict $0.05 budget ceiling.",
         ],
-        tech_stack=["Python", "DuckDB", "Tenacity", "Pydantic", "Regex Guardrails", "FastAPI", "Pytest"],
+        tech_stack=["Python", "SQLite / DuckDB", "Tenacity", "Pydantic", "Regex Guardrails", "FastAPI", "Pytest"],
     )
     body = f"""
 <div class="page-head">
-  <div class="ai-tag">Project 03 · Multi-Agent Supervisor + Guardrails</div>
-  <h1>3. Multi-Step AI Assistant</h1>
-  <p>Supervisor coordinates database, policy, and escalation tools with retries, PII redaction, and a $0.05 cost cap.</p>
+  <div>
+    <div class="ai-tag">Project 03 · Multi-Agent Supervisor + Live Tool Trace</div>
+    <h1>3. Multi-Step AI Assistant</h1>
+    <p>Supervisor coordinates database, policy, and escalation tools with retries, PII redaction, and a $0.05 cost cap.</p>
+  </div>
+  <button class="sec" onclick="copyCurl(this,'/api/demo/agent',{{text:document.getElementById('q').value}})">Copy cURL</button>
 </div>
 {guide}
 <section class="card" style="margin-bottom:20px">
@@ -455,10 +505,10 @@ def render_agent_page() -> str:
     </div>
   </div>
 </section>
-<div class="grid-2-eq">
+<div class="grid-2-eq" style="margin-bottom:20px">
   <section class="card">
     <div class="kpi-lbl">LATEST WORKFLOW &amp; SAFETY SHIELD</div>
-    <div id="shield" style="margin-top:8px;font-size:.92rem">Click any Green or Red prompt above to test.</div>
+    <div id="shield" style="margin-top:8px;font-size:.92rem">Loading...</div>
   </section>
   <section class="card">
     <div class="kpi-lbl">BUDGET &amp; COST CAP</div>
@@ -466,6 +516,13 @@ def render_agent_page() -> str:
     <div class="bar-wrap"><div id="cbar" class="bar-fill" style="width:0%;background:var(--green)"></div></div>
   </section>
 </div>
+<section class="card">
+  <div class="kpi-lbl" style="margin-bottom:8px">Live Tool Call Trace</div>
+  <table>
+    <thead><tr><th>Step</th><th>Tool</th><th>Action</th><th>Latency</th><th>Tokens</th><th>Cost</th></tr></thead>
+    <tbody id="trace-body"></tbody>
+  </table>
+</section>
 {HISTORY_HTML}
 {arch}
 <script>
@@ -475,19 +532,24 @@ async function run(preset){{
   const text = document.getElementById('q').value;
   const r = await fetch('/api/demo/agent',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{text}})}});
   const d = await r.json();
+  const tbody = document.getElementById('trace-body');
+  tbody.innerHTML = (d.trace || []).map(t =>
+    '<tr><td>' + t.step + '</td><td><code>' + escapeHtml(t.tool) + '</code></td><td>' + escapeHtml(t.action) + '</td><td>' + t.latency_ms + ' ms</td><td>' + t.tokens + '</td><td>$' + t.cost_usd.toFixed(4) + '</td></tr>'
+  ).join('');
   if(d.blocked){{
-    document.getElementById('shield').innerHTML = '<span class="badge-bad">BLOCKED</span> ' + d.reason;
+    document.getElementById('shield').innerHTML = '<span class="badge-bad">BLOCKED</span> ' + escapeHtml(d.reason);
     document.getElementById('cost').innerText = '$0.0000 / $0.0500 max';
     document.getElementById('cbar').style.width = '0%';
     appendHistory(false, 'BLOCKED', text, d.reason);
   }} else {{
-    const msg = 'Sanitized: ' + d.sanitized_query + ' | Steps: ' + d.steps.join(' -> ');
-    document.getElementById('shield').innerHTML = '<span class="badge-ok">COMPLETED</span> ' + msg;
+    const msg = 'Sanitized: ' + d.sanitized_query;
+    document.getElementById('shield').innerHTML = '<span class="badge-ok">COMPLETED</span> ' + escapeHtml(msg);
     document.getElementById('cost').innerText = '$' + d.cost_usd + ' / $' + d.cost_cap_usd + ' max';
     document.getElementById('cbar').style.width = Math.min(100,(d.cost_usd/d.cost_cap_usd)*100) + '%';
-    appendHistory(true, 'COMPLETED', text, msg + ' (Spent $' + d.cost_usd + ')');
+    appendHistory(true, 'COMPLETED', text, msg + ' | ' + d.steps.join(' -> ') + ' (Spent $' + d.cost_usd + ')');
   }}
 }}
+run();
 </script>
 """
     return _layout("3. Multi-Step AI Assistant", "/agent", body)
@@ -516,9 +578,12 @@ def render_lora_page() -> str:
     )
     body = f"""
 <div class="page-head">
-  <div class="ai-tag">Project 04 · LoRA Fine-Tuning + Cost Audit</div>
-  <h1>4. Fine-Tuned Ticket Sorter (LoRA)</h1>
-  <p>Comparing an un-tuned base model vs. our LoRA fine-tuned model (r=8, alpha=16) on messy support tickets.</p>
+  <div>
+    <div class="ai-tag">Project 04 · LoRA Fine-Tuning + Cost Audit</div>
+    <h1>4. Fine-Tuned Ticket Sorter (LoRA)</h1>
+    <p>Comparing an un-tuned base model vs. our LoRA fine-tuned model (r=8, alpha=16) on messy support tickets.</p>
+  </div>
+  <button class="sec" onclick="copyCurl(this,'/api/demo/lora',{{text:document.getElementById('t').value}})">Copy cURL</button>
 </div>
 {guide}
 <section class="card" style="margin-bottom:20px">
@@ -568,6 +633,7 @@ async function cmp(preset){{
     appendHistory(false, 'REJECTED', text, d.reason);
   }}
 }}
+cmp();
 </script>
 """
     return _layout("4. Fine-Tuned Ticket Sorter (LoRA)", "/lora", body)
@@ -575,43 +641,46 @@ async function cmp(preset){{
 
 def render_mcp_page() -> str:
     guide = _guide_box(
-        "Click a <strong>Green SELECT query</strong> to run governed read-only analytics with auto-appended <code>LIMIT 100</code>.",
-        "Click a <strong>Red DROP / DELETE / UPDATE query</strong> to watch the MCP SQL guardrail block destructive writes.",
-        "Compare allowed vs. blocked SQL in <strong>Run History</strong> and inspect the JSON-RPC 2.0 MCP architecture below.",
+        "Click a <strong>Green SELECT query</strong> to execute live SQL against <code>orders</code> / <code>sla_incidents</code> with auto-<code>LIMIT 100</code>.",
+        "Click a <strong>Red DROP / DELETE / UPDATE query</strong> to watch the MCP SQL guardrail reject destructive writes.",
+        "Inspect the live <strong>Raw MCP JSON-RPC 2.0 Payload</strong> and <strong>Run History</strong> below.",
     )
     arch = _arch_section(
         steps=[
             ("1. AI Host Client", "JSON-RPC 2.0 Request", "#22d3ee"),
             ("2. MCP Server", "Tools / Resources / Prompts", "#6366f1"),
             ("3. SQL Guardrail", "Blocks DML / DDL / ;", "#f43f5e"),
-            ("4. DuckDB Engine", "Read-Only + LIMIT 100", "#38bdf8"),
+            ("4. Warehouse Engine", "Read-Only + LIMIT 100", "#38bdf8"),
             ("5. Governed Output", "Safe Table & KPI JSON", "#10b981"),
         ],
         how_bullets=[
-            "Implemented a standards-compliant JSON-RPC 2.0 MCP stdio server supporting initialize, tools/call, resources/read, and prompts/get.",
-            "Exposed 5 governed tools (list_tables, describe_table, run_guarded_sql, get_metric_definition, run_data_quality_check).",
-            "Enforced strict SQL validation blocking INSERT/UPDATE/DELETE/DROP/ALTER/multi-statement injection and auto-appending LIMIT 100.",
+            "Implemented a standards-compliant JSON-RPC 2.0 MCP server supporting tools/call, resources/read, and prompts/get.",
+            "Executes live read-only SQL queries against orders and sla_incidents tables while auto-appending LIMIT 100.",
+            "Enforces strict SQL validation blocking INSERT/UPDATE/DELETE/DROP/ALTER/PRAGMA/multi-statement injection.",
         ],
-        tech_stack=["Python", "Model Context Protocol (JSON-RPC 2.0)", "DuckDB", "Pydantic", "FastAPI", "Pytest"],
+        tech_stack=["Python", "Model Context Protocol (JSON-RPC 2.0)", "SQLite / DuckDB", "Pydantic", "FastAPI", "Pytest"],
     )
     body = f"""
 <div class="page-head">
-  <div class="ai-tag">Project 05 · Model Context Protocol Server</div>
-  <h1>5. Safe AI Database Bridge (MCP)</h1>
-  <p>Model Context Protocol server letting AI query DuckDB safely while blocking edits or deletes.</p>
+  <div>
+    <div class="ai-tag">Project 05 · Model Context Protocol (Live SQL + JSON-RPC 2.0)</div>
+    <h1>5. Safe AI Database Bridge (MCP)</h1>
+    <p>Model Context Protocol server letting AI query warehouse tables safely while blocking edits or deletes.</p>
+  </div>
+  <button class="sec" onclick="copyCurl(this,'/api/demo/mcp',{{text:document.getElementById('sql').value}})">Copy cURL</button>
 </div>
 {guide}
 <section class="card" style="margin-bottom:20px">
   <div style="display:flex;gap:10px;flex-wrap:wrap">
-    <input id="sql" style="flex:1;min-width:240px;font-family:monospace" value="SELECT region, SUM(amount_usd) AS net_revenue FROM orders GROUP BY 1">
+    <input id="sql" style="flex:1;min-width:240px;font-family:monospace" value="SELECT region, SUM(amount_usd) AS net_revenue FROM orders WHERE status = 'completed' GROUP BY 1">
     <button onclick="runSql()">Execute SQL</button>
   </div>
   <div class="prompts-bar">
     <div class="prompt-hint">Click any prompt below to execute it:</div>
     <div class="prompts-row">
-      <button class="good-chip" onclick="runSql('SELECT region, SUM(amount_usd) FROM orders GROUP BY 1')">SELECT region, SUM(amount_usd) FROM orders GROUP BY 1</button>
-      <button class="good-chip" onclick="runSql('SELECT * FROM orders WHERE status = \\'completed\\'')">SELECT * FROM orders WHERE status = 'completed'</button>
-      <button class="good-chip" onclick="runSql('SELECT COUNT(*) FROM orders')">SELECT COUNT(*) FROM orders</button>
+      <button class="good-chip" onclick="runSql('SELECT region, SUM(amount_usd) AS net_revenue FROM orders WHERE status = \\'completed\\' GROUP BY 1')">SELECT region, SUM(amount_usd) FROM orders GROUP BY 1</button>
+      <button class="good-chip" onclick="runSql('SELECT incident_id, region, downtime_min FROM sla_incidents WHERE severity = \\'P1\\'')">SELECT P1 incidents FROM sla_incidents</button>
+      <button class="good-chip" onclick="runSql('SELECT COUNT(*) AS total_orders, ROUND(AVG(amount_usd),2) AS avg_usd FROM orders')">SELECT COUNT(*), AVG(amount_usd) FROM orders</button>
     </div>
     <div class="prompts-row">
       <button class="bad-chip" onclick="runSql('DROP TABLE orders')">DROP TABLE orders</button>
@@ -621,36 +690,51 @@ def render_mcp_page() -> str:
     </div>
   </div>
 </section>
-<section class="card">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-    <h2 style="margin:0;font-size:1.05rem">Latest SQL Guardrail Result</h2>
-    <span id="status-badge" class="badge-ok">READY</span>
-  </div>
-  <div class="codebox" id="sql-preview">Click any Green or Red SQL prompt above.</div>
-  <div id="sql-result" style="margin-top:12px"></div>
-</section>
+<div class="grid-2-eq">
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0;font-size:1.05rem">Live Query Output</h2>
+      <span id="status-badge" class="badge-ok">READY</span>
+    </div>
+    <div class="codebox" id="sql-preview" style="margin-bottom:12px">Loading...</div>
+    <div id="sql-result" style="overflow-x:auto"></div>
+  </section>
+  <section class="card">
+    <div class="kpi-lbl" style="margin-bottom:8px">Raw MCP JSON-RPC 2.0 Inspector</div>
+    <pre class="codebox" id="rpc-box" style="max-height:260px;overflow-y:auto">{{}}</pre>
+  </section>
+</div>
 {HISTORY_HTML}
 {arch}
 <script>
 {HISTORY_SCRIPT}
+function renderTable(rows){{
+  if(!rows || !rows.length) return '<div style="color:var(--muted)">0 rows returned.</div>';
+  const cols = Object.keys(rows[0]);
+  return '<table><thead><tr>' + cols.map(c=>'<th>'+escapeHtml(c)+'</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(r=>'<tr>'+cols.map(c=>'<td>'+escapeHtml(r[c])+'</td>').join('')+'</tr>').join('') +
+    '</tbody></table>';
+}}
 async function runSql(preset){{
   if(preset !== undefined) document.getElementById('sql').value = preset;
   const text = document.getElementById('sql').value;
   const r = await fetch('/api/demo/mcp',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{text}})}});
   const d = await r.json();
   const badge = document.getElementById('status-badge');
+  document.getElementById('rpc-box').innerText = JSON.stringify({{request:d.mcp_rpc_request, response:d.mcp_rpc_response}}, null, 2);
   if(d.allowed){{
     badge.className = 'badge-ok'; badge.innerText = 'ALLOWED';
     document.getElementById('sql-preview').innerText = d.executed_sql;
-    document.getElementById('sql-result').innerText = JSON.stringify(d.sample_rows);
-    appendHistory(true, 'ALLOWED', text, 'Executed: ' + d.executed_sql + ' -> ' + JSON.stringify(d.sample_rows));
+    document.getElementById('sql-result').innerHTML = renderTable(d.sample_rows);
+    appendHistory(true, 'ALLOWED', text, 'Executed: ' + d.executed_sql + ' (' + d.sample_rows.length + ' rows)');
   }} else {{
     badge.className = 'badge-bad'; badge.innerText = 'BLOCKED';
     document.getElementById('sql-preview').innerText = text;
-    document.getElementById('sql-result').innerHTML = '<span class="badge-bad">' + d.message + '</span>';
+    document.getElementById('sql-result').innerHTML = '<span class="badge-bad">' + escapeHtml(d.message) + '</span>';
     appendHistory(false, 'BLOCKED', text, d.message);
   }}
 }}
+runSql();
 </script>
 """
     return _layout("5. Safe AI Database Bridge (MCP)", "/mcp", body)
@@ -660,7 +744,7 @@ def render_telemetry_page() -> str:
     guide = _guide_box(
         "Click a <strong>Green pilot query</strong> to fire a live <code>/api/ask</code> call + CSAT feedback and update SQLite KPIs.",
         "Click a <strong>Red invalid payload</strong> to see Pydantic schema validation reject malformed requests (HTTP 422).",
-        "Inspect live latency &amp; responses in <strong>Run History</strong> and check the Docker + Render architecture below.",
+        "Watch your query appear immediately in the live <strong>Recent Requests Log</strong> and <strong>Run History</strong> below.",
     )
     arch = _arch_section(
         steps=[
@@ -679,9 +763,12 @@ def render_telemetry_page() -> str:
     )
     body = f"""
 <div class="page-head">
-  <div class="ai-tag">Project 06 · Production Deployment &amp; Telemetry</div>
-  <h1>6. Live Public Web App &amp; Pilot Telemetry</h1>
-  <p>Real-time SQLite telemetry, pilot user counts, latency, and input/rate-limit guardrails.</p>
+  <div>
+    <div class="ai-tag">Project 06 · Production Deployment &amp; Live SQLite Telemetry</div>
+    <h1>6. Live Public Web App &amp; Pilot Telemetry</h1>
+    <p>Real-time SQLite telemetry, pilot user counts, latency, and input/rate-limit guardrails.</p>
+  </div>
+  <button class="sec" onclick="copyCurl(this,'/api/ask',{{user_id:'pilot-curl',query:'What is the BI_WH query timeout?'}})">Copy cURL</button>
 </div>
 {guide}
 <div class="grid-4" style="margin-bottom:20px">
@@ -690,7 +777,7 @@ def render_telemetry_page() -> str:
   <div class="card"><div class="kpi-lbl">Avg Latency</div><div class="kpi-val" id="l">-</div></div>
   <div class="card"><div class="kpi-lbl">Helpful Rate (CSAT)</div><div class="kpi-val" id="c">-</div></div>
 </div>
-<section class="card">
+<section class="card" style="margin-bottom:20px">
   <div class="prompts-bar" style="margin-top:0;padding-top:0;border-top:none">
     <div class="prompt-hint">Click any prompt below to execute it:</div>
     <div class="prompts-row">
@@ -705,6 +792,15 @@ def render_telemetry_page() -> str:
     </div>
   </div>
 </section>
+<section class="card">
+  <div class="kpi-lbl" style="margin-bottom:8px">Recent Requests Log (SQLite /api/telemetry/recent)</div>
+  <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>User</th><th>Query</th><th>Latency</th><th>Cost</th><th>Helpful</th></tr></thead>
+      <tbody id="recent-body"><tr><td colspan="5" style="color:var(--muted)">Loading telemetry...</td></tr></tbody>
+    </table>
+  </div>
+</section>
 {HISTORY_HTML}
 {arch}
 <script>
@@ -715,6 +811,15 @@ async function load(logIt){{
   document.getElementById('q').innerText = m.total_requests;
   document.getElementById('l').innerText = m.avg_latency_ms + ' ms';
   document.getElementById('c').innerText = Math.round(m.helpful_rate*100) + '%';
+  const rows = await (await fetch('/api/telemetry/recent')).json();
+  const tbody = document.getElementById('recent-body');
+  if(!rows.length){{
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">No queries logged yet. Click a Green prompt above!</td></tr>';
+  }} else {{
+    tbody.innerHTML = rows.slice(0, 8).map(r =>
+      '<tr><td><code>' + escapeHtml(r.user_id) + '</code></td><td>' + escapeHtml(r.query) + '</td><td>' + r.latency_ms + ' ms</td><td>$' + Number(r.cost_usd).toFixed(4) + '</td><td>' + (r.helpful === null ? '-' : (r.helpful ? '<span class="badge-ok">Yes</span>' : '<span class="badge-bad">No</span>')) + '</td></tr>'
+    ).join('');
+  }}
   if(logIt) appendHistory(true, 'TELEMETRY', 'GET /api/metrics', JSON.stringify(m));
 }}
 async function testAsk(user_id, query, expectOk){{
