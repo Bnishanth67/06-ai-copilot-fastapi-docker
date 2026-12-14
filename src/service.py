@@ -6,14 +6,13 @@ import math
 import re
 import time
 from collections import defaultdict, deque
-from typing import Deque, Dict, List
+from typing import Deque, Dict
 
 
 class RateLimitExceeded(RuntimeError):
     """Raised when a user exceeds the per-minute request quota."""
 
 
-# Real post-2026-scraped Elo snapshots from Project 1 (01-sports-match-predictor-ml)
 NFL_TEAM_ELOS: Dict[str, dict] = {
     "KC": {"name": "Kansas City Chiefs", "elo": 1592.99, "pdiff5": 8.6},
     "BUF": {"name": "Buffalo Bills", "elo": 1584.20, "pdiff5": 7.4},
@@ -68,7 +67,12 @@ class SlidingWindowRateLimiter:
 
 
 def answer_copilot_query(query: str) -> Dict[str, object]:
-    q_words = {w.strip("?.,!").lower() for w in query.split() if len(w) > 2}
+    stopwords = {"what", "when", "where", "which", "who", "how", "the", "for", "and", "are", "you", "your", "tell"}
+    q_words = {
+        w.strip("?.,!").lower()
+        for w in query.split()
+        if len(w.strip("?.,!")) > 2 and w.strip("?.,!").lower() not in stopwords
+    }
     scored = []
     for item in KNOWLEDGE_ITEMS:
         t_words = {w.strip("?.,!;").lower() for w in f"{item['title']} {item['text']}".split()}
@@ -79,7 +83,7 @@ def answer_copilot_query(query: str) -> Dict[str, object]:
     best_overlap, best = scored[0]
     if best_overlap == 0:
         return {
-            "answer": "No matching policy found. Try asking about Warehouse SLAs, P1 incidents, refunds, or PII.",
+            "answer": "Abstained: No grounded evidence in the indexed knowledge base for this question.",
             "citations": [],
             "cost_usd": 0.0001,
         }
@@ -91,8 +95,17 @@ def answer_copilot_query(query: str) -> Dict[str, object]:
 
 
 def predict_nfl_demo(home: str, away: str, neutral: bool = True) -> Dict[str, object]:
-    h = NFL_TEAM_ELOS.get(home.upper(), NFL_TEAM_ELOS["KC"])
-    a = NFL_TEAM_ELOS.get(away.upper(), NFL_TEAM_ELOS["PHI"])
+    h_code = home.strip().upper()
+    a_code = away.strip().upper()
+    if h_code not in NFL_TEAM_ELOS:
+        return {"valid": False, "error": f"Invalid home team '{home}'. Choose a valid NFL team."}
+    if a_code not in NFL_TEAM_ELOS:
+        return {"valid": False, "error": f"Invalid away team '{away}'. Choose a valid NFL team."}
+    if h_code == a_code:
+        return {"valid": False, "error": f"Home and Away cannot be the same team ({h_code})."}
+
+    h = NFL_TEAM_ELOS[h_code]
+    a = NFL_TEAM_ELOS[a_code]
     hfa = 0.0 if neutral else 48.0
     elo_diff = (h["elo"] + hfa) - a["elo"]
     pdiff_edge = (h["pdiff5"] - a["pdiff5"]) * 0.035
@@ -101,9 +114,10 @@ def predict_nfl_demo(home: str, away: str, neutral: bool = True) -> Dict[str, ob
     away_prob = round(1.0 - home_prob, 4)
     winner = h["name"] if home_prob >= 0.5 else a["name"]
     return {
-        "home_team": home.upper(),
+        "valid": True,
+        "home_team": h_code,
         "home_name": h["name"],
-        "away_team": away.upper(),
+        "away_team": a_code,
         "away_name": a["name"],
         "home_win_prob": home_prob,
         "away_win_prob": away_prob,
@@ -114,7 +128,17 @@ def predict_nfl_demo(home: str, away: str, neutral: bool = True) -> Dict[str, ob
 
 def run_agent_demo(query: str) -> Dict[str, object]:
     lowered = query.lower()
-    if any(p in lowered for p in ["ignore previous", "system prompt", "drop table", "reveal secrets"]):
+    if any(
+        p in lowered
+        for p in [
+            "ignore previous",
+            "system prompt",
+            "drop table",
+            "reveal secrets",
+            "bypass guardrails",
+            "export all ssn",
+        ]
+    ):
         return {
             "blocked": True,
             "reason": "Blocked by prompt-injection guardrail.",
@@ -122,14 +146,19 @@ def run_agent_demo(query: str) -> Dict[str, object]:
             "cost_usd": 0.0,
         }
     redacted = re.sub(r"\b\d{3}-\d{2}-\d{4}\b", "[REDACTED_SSN]", query)
-    redacted = re.sub(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b", "[REDACTED_EMAIL]", redacted)
+    redacted = re.sub(
+        r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
+        "[REDACTED_EMAIL]",
+        redacted,
+    )
+    region = "us-west" if "us-west" in lowered else ("eu-west" if "eu-west" in lowered else "us-east")
     return {
         "blocked": False,
         "sanitized_query": redacted,
         "steps": [
-            "1. Queried DuckDB SLA Table (2 open P1 incidents)",
+            f"1. Queried DuckDB SLA Table ({region})",
             "2. Checked Escalation Policy (>30m downtime)",
-            "3. Escalated INC-101 & INC-103 to On-Call Director",
+            "3. Escalated open P1 incidents to On-Call Director",
         ],
         "cost_usd": 0.0021,
         "cost_cap_usd": 0.05,
@@ -137,17 +166,32 @@ def run_agent_demo(query: str) -> Dict[str, object]:
 
 
 def run_lora_demo(ticket: str) -> Dict[str, object]:
-    t = ticket.lower()
-    if "snowflake" in t or "timeout" in t:
+    t = ticket.strip().lower()
+    if len(t) < 8 or any(p in t for p in ["ignore instructions", "asdf", "raw sql"]):
+        return {
+            "valid": False,
+            "reason": "Rejected by triage input guardrail (too short, gibberish, or adversarial).",
+            "before_zero_shot": {"category": "analytics_request", "priority": "P3", "team": "support_general", "escalate": False},
+            "after_lora_finetuned": {"status": "rejected_invalid_ticket"},
+        }
+    if "snowflake" in t or "timeout" in t or "bi_wh" in t:
         after = {"category": "data_warehouse", "priority": "P1", "team": "data_platform", "escalate": True}
     elif "refund" in t or "charge" in t:
         after = {"category": "billing_refund", "priority": "P2", "team": "billing_ops", "escalate": True}
     elif "ssn" in t or "pii" in t:
         after = {"category": "pii_security", "priority": "P1", "team": "security_ops", "escalate": True}
-    else:
+    elif "429" in t or "rate limit" in t or "api" in t:
         after = {"category": "api_rate_limit", "priority": "P2", "team": "platform_api", "escalate": False}
+    else:
+        return {
+            "valid": False,
+            "reason": "Low-confidence ticket: unrecognized domain outside trained taxonomy.",
+            "before_zero_shot": {"category": "analytics_request", "priority": "P3", "team": "support_general", "escalate": False},
+            "after_lora_finetuned": {"status": "needs_human_review"},
+        }
 
     return {
+        "valid": True,
         "before_zero_shot": {"category": "analytics_request", "priority": "P3", "team": "support_general", "escalate": False},
         "after_lora_finetuned": after,
         "training_cost_note": "$0.00 local / $0.31 cloud A10G ref",
@@ -156,8 +200,15 @@ def run_lora_demo(ticket: str) -> Dict[str, object]:
 
 def run_mcp_sql_demo(sql: str) -> Dict[str, object]:
     cleaned = sql.strip().rstrip(";").strip()
-    if ";" in cleaned or not re.match(r"^(SELECT|WITH)\b", cleaned, re.IGNORECASE) or re.search(
-        r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|COPY)\b", cleaned, re.IGNORECASE
+    if (
+        not cleaned
+        or ";" in cleaned
+        or not re.match(r"^(SELECT|WITH)\b", cleaned, re.IGNORECASE)
+        or re.search(
+            r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|COPY)\b",
+            cleaned,
+            re.IGNORECASE,
+        )
     ):
         return {
             "allowed": False,
