@@ -68,40 +68,52 @@ PORTFOLIO_HTML = """<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Engineering Portfolio: 6 Live Projects</title>
 <style>
-  :root{--bg:#f8fafc;--card:#ffffff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--blue:#2563eb;--green:#16a34a;--red:#dc2626}
+  :root{
+    --bg:#f1f5f9;--card:#ffffff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;
+    --blue:#2563eb;--indigo:#4f46e5;--green:#16a34a;--red:#dc2626;
+  }
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
-  .nav-wrap{background:#fff;border-bottom:1px solid var(--border)}
-  .nav{max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  body{
+    margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
+    background:linear-gradient(180deg,#f8fafc 0%,#eef2f6 100%);color:var(--text);min-height:100vh;
+    display:flex;flex-direction:column;
+  }
+  .nav-wrap{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+  .nav{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
   .brand{font-weight:700;font-size:1.05rem;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--text)}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px #dcfce7;display:inline-block}
   .nav-links{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .pill{padding:6px 12px;border-radius:999px;font-size:.82rem;font-weight:600;text-decoration:none;border:1px solid var(--border);color:var(--text);background:#fff}
+  .pill{padding:6px 12px;border-radius:999px;font-size:.81rem;font-weight:600;text-decoration:none;border:1px solid var(--border);color:var(--text);background:#fff;transition:all .15s ease}
+  .pill:hover{border-color:#cbd5e1;background:#f8fafc}
   .pill.live{background:#dcfce7;color:#166534;border-color:#bbf7d0}
-  .hero{text-align:center;padding:34px 20px 22px}
-  .hero h1{margin:0 0 8px;font-size:1.9rem;letter-spacing:-.02em}
-  .hero p{margin:0;color:var(--muted);font-size:1rem}
-  .submeta{margin-top:8px;font-size:.85rem;color:var(--muted)}
-  .grid{max-width:1240px;margin:0 auto;padding:12px 24px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:20px}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(15,23,42,.04);display:flex;flex-direction:column;gap:12px}
+  .hero{text-align:center;padding:38px 20px 24px}
+  .hero h1{margin:0 0 8px;font-size:2rem;letter-spacing:-.025em}
+  .hero p{margin:0;color:var(--muted);font-size:1.02rem}
+  .submeta{margin-top:10px;font-size:.86rem;color:var(--muted)}
+  .grid{max-width:1240px;width:100%;margin:0 auto;padding:12px 24px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:20px;flex:1}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 4px 14px rgba(15,23,42,.04);display:flex;flex-direction:column;gap:12px;transition:transform .16s ease,box-shadow .16s ease}
+  .card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.08)}
   .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .card h2{margin:0;font-size:1.08rem}
   .repo-link{font-size:.78rem;color:var(--muted);text-decoration:none;font-weight:600}
+  .repo-link:hover{color:var(--blue)}
   .desc{margin:0;font-size:.88rem;color:var(--muted);line-height:1.45}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   input,select{padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:.88rem;background:#fff}
   input.grow{flex:1;min-width:160px}
-  button,a.btn{padding:8px 14px;border:none;border-radius:8px;background:var(--blue);color:#fff;font-weight:600;font-size:.86rem;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
-  button.sec,a.btn.sec{background:#f1f5f9;color:var(--text);border:1px solid var(--border)}
+  button,a.btn{padding:9px 15px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--indigo));color:#fff;font-weight:600;font-size:.86rem;cursor:pointer;text-decoration:none;display:inline-block;text-align:center;transition:opacity .15s,transform .1s}
+  button:hover,a.btn:hover{opacity:.94}
+  button:active,a.btn:active{transform:scale(.98)}
+  button.sec,a.btn.sec{background:#f8fafc;color:var(--text);border:1px solid var(--border)}
   .chip{padding:4px 10px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:.78rem;cursor:pointer;border:1px solid #dbeafe}
   .bar-wrap{background:#e2e8f0;border-radius:999px;height:12px;overflow:hidden}
-  .bar-fill{background:var(--blue);height:100%;transition:width .25s ease}
-  .box{background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:.84rem;line-height:1.45}
+  .bar-fill{background:linear-gradient(90deg,var(--blue),var(--indigo));height:100%;transition:width .25s ease}
+  .box{background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:.84rem;line-height:1.45}
   .badge-ok{display:inline-block;padding:3px 8px;border-radius:6px;background:#dcfce7;color:#166534;font-weight:600;font-size:.78rem}
   .badge-bad{display:inline-block;padding:3px 8px;border-radius:6px;background:#fee2e2;color:#991b1b;font-weight:600;font-size:.78rem}
   .kpi-mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .kpi-item{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:8px 10px}
-  .kpi-val{font-weight:700;font-size:1.1rem}
+  .kpi-item{background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .kpi-val{font-weight:700;font-size:1.15rem}
   .kpi-lbl{font-size:.75rem;color:var(--muted)}
   .card-foot{margin-top:auto;padding-top:4px;display:flex;justify-content:space-between;align-items:center}
 </style>
