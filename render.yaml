@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: enterprise-ai-copilot
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
