@@ -1,0 +1,14 @@
+name: Keep Render Service Warm
+
+on:
+  schedule:
+    - cron: "*/14 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    if: ${{ vars.RENDER_HEALTH_URL != '' }}
+    steps:
+      - name: Ping /health endpoint
+        run: curl -fsS "${{ vars.RENDER_HEALTH_URL }}"
