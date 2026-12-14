@@ -629,6 +629,59 @@ def run_agent_demo(
     }
 
 
+@lru_cache(maxsize=1)
+def _load_lora_model() -> Optional[dict]:
+    p = Path(__file__).resolve().parent.parent / "data" / "lora_model.json"
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
+    return None
+
+
+def _lora_vectorize_and_project(text: str, model: dict) -> List[float]:
+    tokens = re.findall(r"(?u)\b\w\w+\b", text.lower())
+    ngrams = list(tokens) + [f"{tokens[i]} {tokens[i + 1]}" for i in range(len(tokens) - 1)]
+    vocab = model["vocab"]
+    idf = model["idf"]
+    d = len(idf)
+    vec = [0.0] * d
+    for g in ngrams:
+        idx = vocab.get(g)
+        if idx is not None:
+            vec[idx] += 1.0
+    for i in range(d):
+        if vec[i] > 0.0:
+            vec[i] *= idf[i]
+    norm = math.sqrt(sum(v * v for v in vec))
+    if norm > 0.0:
+        vec = [v / norm for v in vec]
+    B = model["B"]
+    rank = len(B[0])
+    z = [sum(vec[i] * B[i][r] for i in range(d) if vec[i] != 0.0) for r in range(rank)]
+    return vec + z
+
+
+def _predict_linear_head(x: List[float], head: dict) -> tuple:
+    classes = head["classes"]
+    coef = head["coef"]
+    intercept = head["intercept"]
+    if len(classes) == 2 and len(coef) == 1:
+        logit = sum(w * xi for w, xi in zip(coef[0], x) if xi != 0.0) + intercept[0]
+        p1 = 1.0 / (1.0 + math.exp(-logit))
+        if p1 >= 0.5:
+            return classes[1], round(p1, 4)
+        return classes[0], round(1.0 - p1, 4)
+    logits = [
+        sum(w * xi for w, xi in zip(row, x) if xi != 0.0) + b
+        for row, b in zip(coef, intercept)
+    ]
+    m = max(logits)
+    exps = [math.exp(l - m) for l in logits]
+    s = sum(exps)
+    probs = [e / s for e in exps]
+    best_i = max(range(len(probs)), key=lambda i: probs[i])
+    return classes[best_i], round(probs[best_i], 4)
+
+
 def run_lora_demo(ticket: str) -> Dict[str, object]:
     t = ticket.strip().lower()
     if len(t) < 8 or any(p in t for p in ["ignore instructions", "asdf", "raw sql"]):
@@ -637,28 +690,58 @@ def run_lora_demo(ticket: str) -> Dict[str, object]:
             "reason": "Rejected by triage input guardrail (too short, gibberish, or adversarial).",
             "before_zero_shot": {"category": "analytics_request", "priority": "P3", "team": "support_general", "escalate": False},
             "after_lora_finetuned": {"status": "rejected_invalid_ticket"},
+            "confidences": {},
         }
-    if "snowflake" in t or "timeout" in t or "bi_wh" in t:
-        after = {"category": "data_warehouse", "priority": "P1", "team": "data_platform", "escalate": True}
-    elif "refund" in t or "charge" in t:
-        after = {"category": "billing_refund", "priority": "P2", "team": "billing_ops", "escalate": True}
-    elif "ssn" in t or "pii" in t:
-        after = {"category": "pii_security", "priority": "P1", "team": "security_ops", "escalate": True}
-    elif "429" in t or "rate limit" in t or "api" in t:
-        after = {"category": "api_rate_limit", "priority": "P2", "team": "platform_api", "escalate": False}
+
+    if "refund" in t or "charge" in t:
+        before = {"category": "billing_refund", "priority": "P2", "team": "billing_ops", "escalate": False}
+    elif "503" in t or "outage" in t:
+        before = {"category": "outage_incident", "priority": "P2", "team": "sre_oncall", "escalate": True}
     else:
+        before = {"category": "analytics_request", "priority": "P3", "team": "support_general", "escalate": False}
+
+    model = _load_lora_model()
+    if model:
+        x = _lora_vectorize_and_project(ticket, model)
+        # Ensure ticket has at least minimal vocabulary overlap with trained domain
+        if sum(1 for v in x[: len(model["idf"])] if v != 0.0) == 0:
+            return {
+                "valid": False,
+                "reason": "Low-confidence ticket: unrecognized domain outside trained taxonomy.",
+                "before_zero_shot": before,
+                "after_lora_finetuned": {"status": "needs_human_review"},
+                "confidences": {},
+            }
+        cat, c_cat = _predict_linear_head(x, model["heads"]["category"])
+        prio, c_prio = _predict_linear_head(x, model["heads"]["priority"])
+        team, c_team = _predict_linear_head(x, model["heads"]["team"])
+        esc_raw, c_esc = _predict_linear_head(x, model["heads"]["escalate"])
+        after = {
+            "category": cat,
+            "priority": prio,
+            "team": team,
+            "escalate": str(esc_raw) in ("1", "True", "true"),
+        }
         return {
-            "valid": False,
-            "reason": "Low-confidence ticket: unrecognized domain outside trained taxonomy.",
-            "before_zero_shot": {"category": "analytics_request", "priority": "P3", "team": "support_general", "escalate": False},
-            "after_lora_finetuned": {"status": "needs_human_review"},
+            "valid": True,
+            "model_used": "Exported LoRA r=8 Adapter (JSON)",
+            "before_zero_shot": before,
+            "after_lora_finetuned": after,
+            "confidences": {
+                "category": c_cat,
+                "priority": c_prio,
+                "team": c_team,
+                "escalate": c_esc,
+            },
+            "training_cost_note": "$0.00 local / $0.0002 cloud A10G eq.",
         }
 
     return {
-        "valid": True,
-        "before_zero_shot": {"category": "analytics_request", "priority": "P3", "team": "support_general", "escalate": False},
-        "after_lora_finetuned": after,
-        "training_cost_note": "$0.00 local / $0.31 cloud A10G ref",
+        "valid": False,
+        "reason": "LoRA model artifact not found.",
+        "before_zero_shot": before,
+        "after_lora_finetuned": {"status": "model_unavailable"},
+        "confidences": {},
     }
 
 

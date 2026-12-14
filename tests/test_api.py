@@ -90,6 +90,8 @@ def test_interactive_demo_endpoints(tmp_path: Path):
 
     lora = client.post("/api/demo/lora", json={"text": "Snowflake timeout on BI_WH"}).json()
     assert lora["after_lora_finetuned"]["category"] == "data_warehouse"
+    assert lora["model_used"] == "Exported LoRA r=8 Adapter (JSON)"
+    assert lora["confidences"]["category"] > 0.5
 
     mcp_blocked = client.post("/api/demo/mcp", json={"text": "DROP TABLE orders"}).json()
     assert mcp_blocked["allowed"] is False
