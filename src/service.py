@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import sqlite3
 import time
 from collections import defaultdict, deque
-from typing import Deque, Dict, List
+from functools import lru_cache
+from pathlib import Path
+from typing import Deque, Dict, List, Optional
 
 
 class RateLimitExceeded(RuntimeError):
@@ -170,6 +173,34 @@ def answer_copilot_query(query: str) -> Dict[str, object]:
     }
 
 
+@lru_cache(maxsize=1)
+def _load_nfl_model() -> Optional[dict]:
+    model_path = Path(__file__).resolve().parent.parent / "data" / "nfl_model.json"
+    if model_path.exists():
+        return json.loads(model_path.read_text(encoding="utf-8"))
+    return None
+
+
+def _eval_tree(tree: dict, x: List[float]) -> float:
+    node = 0
+    cl = tree["cl"]
+    cr = tree["cr"]
+    f = tree["f"]
+    th = tree["th"]
+    while cl[node] != -1:
+        node = cl[node] if x[f[node]] <= th[node] else cr[node]
+    return float(tree["v"][node])
+
+
+def _predict_rf_calibrated(model_data: dict, x: List[float]) -> float:
+    probs = []
+    for fold in model_data["folds"]:
+        trees = fold["trees"]
+        rf_prob = sum(_eval_tree(t, x) for t in trees) / len(trees)
+        probs.append(1.0 / (1.0 + math.exp(fold["a"] * rf_prob + fold["b"])))
+    return sum(probs) / len(probs)
+
+
 def predict_nfl_demo(home: str, away: str, neutral: bool = True) -> Dict[str, object]:
     h_code = home.strip().upper()
     a_code = away.strip().upper()
@@ -180,23 +211,56 @@ def predict_nfl_demo(home: str, away: str, neutral: bool = True) -> Dict[str, ob
     if h_code == a_code:
         return {"valid": False, "error": f"Home and Away cannot be the same team ({h_code})."}
 
-    h = NFL_TEAM_ELOS[h_code]
-    a = NFL_TEAM_ELOS[a_code]
+    h_meta = NFL_TEAM_ELOS[h_code]
+    a_meta = NFL_TEAM_ELOS[a_code]
+    model_data = _load_nfl_model()
     hfa = 0.0 if neutral else 48.0
-    raw_elo_diff = h["elo"] - a["elo"]
-    elo_diff = raw_elo_diff + hfa
-    form_diff = round(h["pdiff5"] - a["pdiff5"], 1)
-    pdiff_edge = form_diff * 0.035
-    logit = (elo_diff / 400.0) * math.log(10) + pdiff_edge
-    home_prob = round(1.0 / (1.0 + math.exp(-logit)), 4)
+
+    if model_data and h_code in model_data["latest_team_state"] and a_code in model_data["latest_team_state"]:
+        hs = model_data["latest_team_state"][h_code]
+        as_ = model_data["latest_team_state"][a_code]
+        raw_elo_diff = hs["elo"] - as_["elo"]
+        elo_diff = raw_elo_diff + hfa
+        elo_win_prob = 1.0 / (1.0 + 10.0 ** ((-elo_diff) / 400.0))
+        form_diff = round(hs["point_diff_5"] - as_["point_diff_5"], 1)
+        x = [
+            elo_diff,
+            elo_win_prob,
+            hs["win_pct_5"] - as_["win_pct_5"],
+            hs["point_diff_5"] - as_["point_diff_5"],
+            hs["season_wp"] - as_["season_wp"],
+            0.0,
+            0,
+            0,
+            int(neutral),
+            int(neutral),
+            0,
+            hs["pts_for_5"],
+            as_["pts_for_5"],
+            hs["pts_against_5"],
+            as_["pts_against_5"],
+        ]
+        home_prob = round(_predict_rf_calibrated(model_data, x), 4)
+        model_label = "Calibrated Random Forest (15 features)"
+        importances = model_data["feature_importances"][:5]
+    else:
+        raw_elo_diff = h_meta["elo"] - a_meta["elo"]
+        elo_diff = raw_elo_diff + hfa
+        form_diff = round(h_meta["pdiff5"] - a_meta["pdiff5"], 1)
+        logit = (elo_diff / 400.0) * math.log(10) + form_diff * 0.035
+        home_prob = round(1.0 / (1.0 + math.exp(-logit)), 4)
+        model_label = "Elo + Form Logit Fallback"
+        importances = []
+
     away_prob = round(1.0 - home_prob, 4)
-    winner = h["name"] if home_prob >= 0.5 else a["name"]
+    winner = h_meta["name"] if home_prob >= 0.5 else a_meta["name"]
     return {
         "valid": True,
+        "model_used": model_label,
         "home_team": h_code,
-        "home_name": h["name"],
+        "home_name": h_meta["name"],
         "away_team": a_code,
-        "away_name": a["name"],
+        "away_name": a_meta["name"],
         "home_win_prob": home_prob,
         "away_win_prob": away_prob,
         "predicted_winner": winner,
@@ -205,9 +269,10 @@ def predict_nfl_demo(home: str, away: str, neutral: bool = True) -> Dict[str, ob
             "raw_elo_diff": round(raw_elo_diff, 1),
             "home_field_elo": hfa,
             "rolling_5g_pdiff_edge": form_diff,
-            "home_elo": h["elo"],
-            "away_elo": a["elo"],
+            "home_elo": h_meta["elo"],
+            "away_elo": a_meta["elo"],
         },
+        "feature_importances": importances,
     }
 
 

@@ -299,14 +299,42 @@ def render_nfl_page() -> str:
   </section>
 
   <section class="card">
-    <div class="kpi-lbl">LATEST PREDICTION</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="kpi-lbl">LATEST PREDICTION</div>
+      <span id="model-badge" class="badge-blue">Calibrated Random Forest (15 features)</span>
+    </div>
     <div class="kpi-val" id="headline">Loading...</div>
     <div class="bar-wrap" style="margin:10px 0"><div id="bar" class="bar-fill" style="width:50%"></div></div>
-    <div id="sub" style="font-size:.86rem;color:var(--muted)">Out-of-time AUC: 0.7091 | Accuracy: 66.5%</div>
+    <div id="sub" style="font-size:.86rem;color:var(--muted)">Out-of-time AUC: 0.7091 | Log-Loss: 0.6278 | Brier: 0.2191</div>
     <div class="feat-grid">
       <div class="feat-item"><div class="kpi-lbl">Raw Elo Diff</div><div id="f-elo" style="font-weight:700;font-size:1.05rem;margin-top:4px">-</div></div>
       <div class="feat-item"><div class="kpi-lbl">Home Field Edge</div><div id="f-hfa" style="font-weight:700;font-size:1.05rem;margin-top:4px">-</div></div>
       <div class="feat-item"><div class="kpi-lbl">5-Game Form Diff</div><div id="f-form" style="font-weight:700;font-size:1.05rem;margin-top:4px">-</div></div>
+    </div>
+  </section>
+</div>
+<div class="grid-2-eq" style="margin-top:20px">
+  <section class="card">
+    <div class="kpi-lbl" style="margin-bottom:8px">Out-of-Time 5-Model Benchmark (2025-2026, 489 Games)</div>
+    <table>
+      <thead><tr><th>Model</th><th>Accuracy</th><th>ROC-AUC</th><th>Log-Loss</th><th>Brier</th></tr></thead>
+      <tbody>
+        <tr><td><code>baseline_home_rate</code></td><td>0.5317</td><td>0.5000</td><td>0.6927</td><td>0.2498</td></tr>
+        <tr><td><code>baseline_elo_only</code></td><td>0.6339</td><td>0.7008</td><td>0.6279</td><td>0.2199</td></tr>
+        <tr><td><code>logistic_regression</code></td><td>0.6646</td><td>0.6981</td><td>0.6303</td><td>0.2207</td></tr>
+        <tr><td><strong><code>random_forest (Calibrated)</code></strong></td><td><strong>0.6483</strong></td><td><strong>0.7091</strong></td><td><strong>0.6278</strong></td><td><strong>0.2191</strong></td></tr>
+        <tr><td><code>hist_gradient_boosting</code></td><td>0.6339</td><td>0.6957</td><td>0.6375</td><td>0.2236</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section class="card">
+    <div class="kpi-lbl" style="margin-bottom:10px">Top 5 Model Feature Importances</div>
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:.85rem">
+      <div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><code>elo_diff</code><span>20.3%</span></div><div class="bar-wrap"><div class="bar-fill" style="width:100%"></div></div></div>
+      <div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><code>elo_win_prob</code><span>17.8%</span></div><div class="bar-wrap"><div class="bar-fill" style="width:88%"></div></div></div>
+      <div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><code>point_diff_5_diff</code><span>10.7%</span></div><div class="bar-wrap"><div class="bar-fill" style="width:53%"></div></div></div>
+      <div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><code>home_pts_for_5</code><span>10.1%</span></div><div class="bar-wrap"><div class="bar-fill" style="width:50%"></div></div></div>
+      <div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><code>season_wp_diff</code><span>9.5%</span></div><div class="bar-wrap"><div class="bar-fill" style="width:47%"></div></div></div>
     </div>
   </section>
 </div>
