@@ -70,6 +70,13 @@ class AgentRequest(BaseModel):
     simulate_retry: bool = False
 
 
+class MCPRequest(BaseModel):
+    text: str = Field(default="", max_length=500)
+    method: str = "tools/call"
+    tool: str = "run_guarded_sql"
+    uri: str = ""
+
+
 PORTFOLIO_HTML = """<!doctype html>
 <html lang="en">
 <head>
@@ -346,8 +353,8 @@ def create_app(
         return run_lora_demo(req.text)
 
     @app.post("/api/demo/mcp")
-    def demo_mcp(req: TextRequest) -> dict:
-        return run_mcp_sql_demo(req.text)
+    def demo_mcp(req: MCPRequest) -> dict:
+        return run_mcp_sql_demo(req.text, method=req.method, tool=req.tool, uri=req.uri)
 
     return app
 

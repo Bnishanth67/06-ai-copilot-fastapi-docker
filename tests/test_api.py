@@ -103,3 +103,9 @@ def test_interactive_demo_endpoints(tmp_path: Path):
     assert mcp_ok["allowed"] is True
     assert len(mcp_ok["sample_rows"]) == 3
     assert mcp_ok["mcp_rpc_response"]["result"]["row_count"] == 3
+    mcp_tables = client.post("/api/demo/mcp", json={"method": "tools/call", "tool": "list_tables"}).json()
+    assert mcp_tables["allowed"] is True and len(mcp_tables["sample_rows"]) == 2
+    mcp_res = client.post(
+        "/api/demo/mcp", json={"method": "resources/read", "uri": "warehouse://catalog/metrics"}
+    ).json()
+    assert mcp_res["allowed"] is True and len(mcp_res["sample_rows"]) == 3

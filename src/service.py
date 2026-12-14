@@ -745,7 +745,97 @@ def run_lora_demo(ticket: str) -> Dict[str, object]:
     }
 
 
-def run_mcp_sql_demo(sql: str) -> Dict[str, object]:
+MCP_METRIC_GLOSSARY: Dict[str, dict] = {
+    "net_revenue": {
+        "owner": "finance_analytics",
+        "sql": "SUM(amount_usd) FILTER (WHERE status = 'completed')",
+        "description": "Total completed order revenue excluding refunded or cancelled orders.",
+    },
+    "sla_breach_rate": {
+        "owner": "support_ops",
+        "sql": "AVG(CASE WHEN downtime_min > 30 THEN 1.0 ELSE 0.0 END)",
+        "description": "Share of P1 incidents exceeding 30-minute SLA target.",
+    },
+    "refund_rate": {
+        "owner": "billing_ops",
+        "sql": "COUNT(*) FILTER (WHERE status = 'refunded') * 1.0 / COUNT(*)",
+        "description": "Proportion of total orders resulting in a customer refund.",
+    },
+}
+
+
+def run_mcp_sql_demo(
+    sql: str = "", method: str = "tools/call", tool: str = "run_guarded_sql", uri: str = ""
+) -> Dict[str, object]:
+    if method == "resources/read":
+        target_uri = uri or "warehouse://catalog/metrics"
+        rpc_request = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "resources/read",
+            "params": {"uri": target_uri},
+        }
+        if target_uri == "warehouse://catalog/metrics":
+            rows = [{"metric": k, **v} for k, v in MCP_METRIC_GLOSSARY.items()]
+            return {
+                "allowed": True,
+                "status": "RESOURCE_READ",
+                "executed_sql": f"MCP resources/read -> {target_uri}",
+                "sample_rows": rows,
+                "mcp_rpc_request": rpc_request,
+                "mcp_rpc_response": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {"contents": [{"uri": target_uri, "mimeType": "application/json", "text": json.dumps(MCP_METRIC_GLOSSARY)}]},
+                },
+            }
+        return {
+            "allowed": False,
+            "status": "ERROR",
+            "message": f"Unknown resource URI: {target_uri}",
+            "mcp_rpc_request": rpc_request,
+            "mcp_rpc_response": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": f"Unknown resource URI: {target_uri}"}},
+        }
+
+    if tool == "list_tables":
+        rpc_request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "list_tables", "arguments": {}}}
+        conn = _build_demo_warehouse()
+        rows = [
+            {"table_name": r[0], "access": "READ_ONLY"}
+            for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").fetchall()
+        ]
+        conn.close()
+        return {
+            "allowed": True,
+            "status": "TOOL_CALL",
+            "executed_sql": "MCP tools/call -> list_tables()",
+            "sample_rows": rows,
+            "mcp_rpc_request": rpc_request,
+            "mcp_rpc_response": {"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": json.dumps(rows)}]}},
+        }
+
+    if tool == "get_metric_definition":
+        key = (sql or "net_revenue").strip().lower()
+        rpc_request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "get_metric_definition", "arguments": {"metric_name": key}}}
+        if key not in MCP_METRIC_GLOSSARY:
+            msg = f"Unknown governed metric '{key}'."
+            return {
+                "allowed": False,
+                "status": "ERROR",
+                "message": msg,
+                "mcp_rpc_request": rpc_request,
+                "mcp_rpc_response": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": msg}},
+            }
+        rows = [{"metric": key, **MCP_METRIC_GLOSSARY[key]}]
+        return {
+            "allowed": True,
+            "status": "TOOL_CALL",
+            "executed_sql": f"MCP tools/call -> get_metric_definition('{key}')",
+            "sample_rows": rows,
+            "mcp_rpc_request": rpc_request,
+            "mcp_rpc_response": {"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": json.dumps(rows[0])}]}},
+        }
+
     cleaned = sql.strip().rstrip(";").strip()
     rpc_request = {
         "jsonrpc": "2.0",
