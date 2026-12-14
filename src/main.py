@@ -113,11 +113,15 @@ PORTFOLIO_HTML = """<!doctype html>
     display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;
     color:#cbd5e1;text-decoration:none;font-size:.86rem;font-weight:600;border:1px solid transparent;transition:all .15s ease;
   }
+  .nav-left{display:flex;align-items:center;gap:9px;min-width:0}
+  .nav-left svg{flex-shrink:0;color:var(--muted)}
   .nav-item:hover{background:rgba(30,41,59,0.72);color:#fff}
+  .nav-item:hover .nav-left svg{color:#e2e8f0}
   .nav-item.active{
     background:linear-gradient(135deg,rgba(6,182,212,0.18),rgba(99,102,241,0.2));
     border-color:rgba(34,211,238,0.35);color:#fff;
   }
+  .nav-item.active .nav-left svg{color:var(--cyan)}
   .nav-tag{font-size:.7rem;font-weight:700;color:#94a3b8;background:rgba(15,23,42,0.8);padding:2px 7px;border-radius:6px;border:1px solid var(--border)}
   .nav-item.active .nav-tag{color:#67e8f9;border-color:rgba(34,211,238,0.35)}
   .side-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
@@ -140,11 +144,11 @@ PORTFOLIO_HTML = """<!doctype html>
   .profile-name{font-size:.86rem;font-weight:700;color:#fff;line-height:1.2}
   .profile-role{font-size:.73rem;color:var(--muted)}
   .workspace{flex:1;display:flex;flex-direction:column;min-width:0}
-  .main{flex:1;padding:28px 32px 48px;max-width:1220px;width:100%;margin:0 auto}
+  .main{flex:1;padding:28px 32px 48px;max-width:1380px;width:100%;margin:0 auto}
   .top-bar{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:22px}
   .kicker{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#67e8f9;margin-bottom:6px}
   h1{margin:0;font-size:1.85rem;letter-spacing:-.025em;color:#fff}
-  .sub{margin:6px 0 0;color:var(--muted);font-size:.94rem;max-width:660px}
+  .sub{margin:6px 0 0;color:var(--muted);font-size:.94rem;max-width:680px}
   .top-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .pill{padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--border);color:#cbd5e1;text-decoration:none;background:rgba(15,23,42,0.75)}
   .pill.live{background:rgba(16,185,129,0.14);color:#6ee7b7;border-color:rgba(16,185,129,0.35)}
@@ -152,22 +156,26 @@ PORTFOLIO_HTML = """<!doctype html>
   .span-6{grid-column:span 6}.span-4{grid-column:span 4}.span-12{grid-column:span 12}
   .card{
     background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;
-    display:flex;flex-direction:column;gap:11px;transition:transform .15s,border-color .15s,box-shadow .15s;
+    display:flex;flex-direction:column;gap:11px;cursor:pointer;
+    transition:transform .15s,border-color .15s,box-shadow .15s;
   }
-  .card:hover{transform:translateY(-2px);border-color:rgba(34,211,238,0.42);box-shadow:0 12px 30px rgba(6,182,212,0.12)}
+  .card:hover{transform:translateY(-2px);border-color:rgba(34,211,238,0.52);box-shadow:0 12px 30px rgba(6,182,212,0.14)}
   .card.featured{background:linear-gradient(135deg,rgba(15,23,42,0.96),rgba(30,41,59,0.74));border-color:rgba(34,211,238,0.3)}
   .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .lbl{font-size:.71rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#67e8f9}
-  .repo-link{font-size:.78rem;color:var(--muted);text-decoration:none;font-weight:600}
-  .repo-link:hover{color:var(--cyan)}
+  .repo-link{font-size:.78rem;color:var(--muted);text-decoration:none;font-weight:600;padding:2px 6px;border-radius:6px}
+  .repo-link:hover{color:var(--cyan);background:rgba(34,211,238,0.1)}
   .card h2{margin:0;font-size:1.08rem;color:#fff}
   .desc{margin:0;color:var(--muted);font-size:.86rem;line-height:1.48}
   .box{background:#070b18;border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:.83rem;line-height:1.45;color:#cbd5e1}
+  .viz-box{background:#070b18;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .viz-title{font-size:.69rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+  .viz-grid-2{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;align-items:center}
   .bar-wrap{background:#1e293b;border-radius:999px;height:10px;overflow:hidden;border:1px solid rgba(148,163,184,0.18)}
   .bar-fill{background:linear-gradient(90deg,#06b6d4,#6366f1);height:100%}
   .chip-row{display:flex;gap:7px;flex-wrap:wrap}
   .chip{padding:4px 9px;border-radius:999px;font-size:.75rem;font-weight:600;background:rgba(16,185,129,0.13);color:#6ee7b7;border:1px solid rgba(16,185,129,0.32)}
-  .chip.red{background:rgba(244,63,94,0.13);color:#fda4af;border-color:rgba(244,63,94,0.32)}
+  .chip.red{background:rgba(244,63,94,0.13);color:#fda4af;border:1px solid rgba(244,63,94,0.32)}
   .card-foot{margin-top:auto;padding-top:4px;display:flex;justify-content:space-between;align-items:center;gap:10px}
   a.btn{
     display:inline-block;padding:8px 15px;border-radius:9px;
@@ -176,16 +184,17 @@ PORTFOLIO_HTML = """<!doctype html>
   }
   a.btn:hover{opacity:.94}
   .hint-mini{font-size:.76rem;color:var(--muted)}
-  .kpi-mini{display:flex;gap:12px;flex-wrap:wrap}
-  .kpi-item{background:#070b18;border:1px solid var(--border);border-radius:10px;padding:9px 14px;min-width:130px}
-  .kpi-val{font-weight:700;font-size:1.15rem;color:#fff}
-  .kpi-lbl{font-size:.73rem;color:var(--muted)}
+  .kpi-mini{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .kpi-item{background:#070b18;border:1px solid var(--border);border-radius:10px;padding:9px 13px;min-width:110px}
+  .kpi-val{font-weight:700;font-size:1.1rem;color:#fff}
+  .kpi-lbl{font-size:.71rem;color:var(--muted)}
   .footer{text-align:center;padding:16px 24px;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border)}
-  @media(max-width:980px){.span-6,.span-4{grid-column:span 12}}
+  @media(max-width:1050px){.span-6,.span-4{grid-column:span 12}}
   @media(max-width:900px){
     body{flex-direction:column}
     .sidebar{width:100%;height:auto;position:static;border-right:none;border-bottom:1px solid var(--border)}
     .main{padding:20px 18px 36px}
+    .viz-grid-2{grid-template-columns:1fr}
   }
 </style>
 </head>
@@ -196,17 +205,71 @@ PORTFOLIO_HTML = """<!doctype html>
     <div>AI Copilot Hub<div class="brand-sub">by Nishanth</div></div>
   </a>
   <div class="nav-sec">Workspaces</div>
-  <a class="nav-item active" href="/"><span>Overview</span><span class="nav-tag">6</span></a>
-  <a class="nav-item" href="/nfl"><span>NFL Predictor</span><span class="nav-tag">ML</span></a>
-  <a class="nav-item" href="/rag"><span>Hybrid RAG</span><span class="nav-tag">RRF</span></a>
-  <a class="nav-item" href="/agent"><span>Multi-Agent</span><span class="nav-tag">SQL</span></a>
-  <a class="nav-item" href="/lora"><span>LoRA Triage</span><span class="nav-tag">r=8</span></a>
-  <a class="nav-item" href="/mcp"><span>MCP Bridge</span><span class="nav-tag">RPC</span></a>
-  <a class="nav-item" href="/telemetry"><span>Telemetry</span><span class="nav-tag">Live</span></a>
+  <a class="nav-item active" href="/">
+    <span class="nav-left">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Overview</span>
+    </span>
+    <span class="nav-tag">6</span>
+  </a>
+  <a class="nav-item" href="/nfl">
+    <span class="nav-left">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+      <span>NFL Predictor</span>
+    </span>
+    <span class="nav-tag">ML</span>
+  </a>
+  <a class="nav-item" href="/rag">
+    <span class="nav-left">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+      <span>Hybrid RAG</span>
+    </span>
+    <span class="nav-tag">RRF</span>
+  </a>
+  <a class="nav-item" href="/agent">
+    <span class="nav-left">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 11 15.5"/><path d="M15.5 7.5 13 15.5"/></svg>
+      <span>Multi-Agent</span>
+    </span>
+    <span class="nav-tag">SQL</span>
+  </a>
+  <a class="nav-item" href="/lora">
+    <span class="nav-left">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>
+      <span>LoRA Triage</span>
+    </span>
+    <span class="nav-tag">r=8</span>
+  </a>
+  <a class="nav-item" href="/mcp">
+    <span class="nav-left">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+      <span>MCP Bridge</span>
+    </span>
+    <span class="nav-tag">RPC</span>
+  </a>
+  <a class="nav-item" href="/telemetry">
+    <span class="nav-left">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <span>Telemetry</span>
+    </span>
+    <span class="nav-tag">Live</span>
+  </a>
 
   <div class="nav-sec">Resources</div>
-  <a class="nav-item" href="/docs" target="_blank"><span>API Docs</span><span class="nav-tag">OpenAPI</span></a>
-  <a class="nav-item" href="https://github.com/Bnishanth67" target="_blank"><span>GitHub</span><span class="nav-tag">Repos</span></a>
+  <a class="nav-item" href="/docs" target="_blank">
+    <span class="nav-left">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      <span>API Docs</span>
+    </span>
+    <span class="nav-tag">OpenAPI</span>
+  </a>
+  <a class="nav-item" href="https://github.com/Bnishanth67" target="_blank">
+    <span class="nav-left">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.69 1.25 3.34.95.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.73.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+      <span>GitHub</span>
+    </span>
+    <span class="nav-tag">Repos</span>
+  </a>
 
   <div class="side-foot">
     <div class="reach-lbl">Reach Out</div>
@@ -234,7 +297,7 @@ PORTFOLIO_HTML = """<!doctype html>
       <div>
         <div class="kicker">Bento Command Deck · End-to-End Applied AI &amp; ML Systems</div>
         <h1>AI Engineering Portfolio <span style="font-weight:400;font-size:1rem;color:var(--muted)">by Nishanth</span></h1>
-        <p class="sub">Real data, verifiable benchmarks, adversarial guardrails, and interactive FastAPI demos. Pick any card or sidebar tab to test live.</p>
+        <p class="sub">Real data, verifiable benchmarks, adversarial guardrails, and interactive FastAPI demos. Click any card or sidebar tab to test live.</p>
       </div>
       <div class="top-pills">
         <span class="pill live">All 6 CI Pipelines Passing</span>
@@ -242,10 +305,10 @@ PORTFOLIO_HTML = """<!doctype html>
     </div>
 
     <div class="bento">
-      <section class="card featured span-6">
+      <section class="card featured span-6" onclick="if(!event.target.closest('a'))window.location.href='/nfl'">
         <div class="card-head">
           <span class="lbl">Featured · Calibrated ML</span>
-          <a class="repo-link" href="https://github.com/Bnishanth67/01-sports-match-predictor-ml" target="_blank">Code ↗</a>
+          <a class="repo-link" href="https://github.com/Bnishanth67/01-sports-match-predictor-ml" target="_blank" rel="noopener">Code ↗</a>
         </div>
         <h2>NFL Game Winner Predictor (32 Teams)</h2>
         <p class="desc">Trained on 1,341 self-scraped NFL games (2022-2026) with zero future data leakage and live Calibrated Random Forest inference.</p>
@@ -254,70 +317,159 @@ PORTFOLIO_HTML = """<!doctype html>
             <span>72.6% Chiefs Win</span><span>27.4% Eagles</span>
           </div>
           <div class="bar-wrap"><div class="bar-fill" style="width:72.6%"></div></div>
-          <div style="margin-top:6px;color:var(--muted)">Out-of-time test AUC: 0.7091 · Accuracy: 66.5%</div>
+        </div>
+        <div class="viz-box viz-grid-2">
+          <div>
+            <div class="viz-title"><span>5-Model ROC-AUC</span><span style="color:#67e8f9">0.7091 Peak</span></div>
+            <svg viewBox="0 0 220 62" width="100%" height="62" aria-label="5-model ROC-AUC chart">
+              <line x1="8" y1="50" x2="212" y2="50" stroke="#1e293b" stroke-width="1"/>
+              <rect x="14" y="34" width="24" height="16" rx="3" fill="#334155"/>
+              <rect x="54" y="16" width="24" height="34" rx="3" fill="#3b82f6" opacity="0.8"/>
+              <rect x="94" y="14" width="24" height="36" rx="3" fill="#6366f1" opacity="0.9"/>
+              <rect x="134" y="17" width="24" height="33" rx="3" fill="#38bdf8" opacity="0.85"/>
+              <rect x="174" y="8" width="24" height="42" rx="3" fill="#22d3ee"/>
+              <polyline points="26,34 66,16 106,14 146,17 186,8" fill="none" stroke="#6ee7b7" stroke-width="1.8"/>
+              <circle cx="186" cy="8" r="3" fill="#10b981"/>
+              <text x="26" y="59" text-anchor="middle" font-size="8" fill="#94a3b8">Base</text>
+              <text x="66" y="59" text-anchor="middle" font-size="8" fill="#94a3b8">LogR</text>
+              <text x="106" y="59" text-anchor="middle" font-size="8" fill="#94a3b8">Elo</text>
+              <text x="146" y="59" text-anchor="middle" font-size="8" fill="#94a3b8">HGB</text>
+              <text x="186" y="59" text-anchor="middle" font-size="8" font-weight="700" fill="#67e8f9">RF</text>
+            </svg>
+          </div>
+          <div>
+            <div class="viz-title"><span>32 Teams</span><span style="color:#6ee7b7">66.5% Acc</span></div>
+            <svg viewBox="0 0 132 54" width="100%" height="54" aria-label="32 NFL team coverage grid">
+              <g fill="#22d3ee" opacity="0.85">
+                <circle cx="10" cy="8" r="3.6"/><circle cx="26" cy="8" r="3.6"/><circle cx="42" cy="8" r="3.6"/><circle cx="58" cy="8" r="3.6"/><circle cx="74" cy="8" r="3.6"/><circle cx="90" cy="8" r="3.6"/><circle cx="106" cy="8" r="3.6"/><circle cx="122" cy="8" r="3.6"/>
+                <circle cx="10" cy="20" r="3.6"/><circle cx="26" cy="20" r="3.6"/><circle cx="42" cy="20" r="3.6"/><circle cx="58" cy="20" r="3.6" fill="#6ee7b7"/><circle cx="74" cy="20" r="3.6"/><circle cx="90" cy="20" r="3.6"/><circle cx="106" cy="20" r="3.6"/><circle cx="122" cy="20" r="3.6"/>
+                <circle cx="10" cy="32" r="3.6"/><circle cx="26" cy="32" r="3.6"/><circle cx="42" cy="32" r="3.6"/><circle cx="58" cy="32" r="3.6"/><circle cx="74" cy="32" r="3.6" fill="#6ee7b7"/><circle cx="90" cy="32" r="3.6"/><circle cx="106" cy="32" r="3.6"/><circle cx="122" cy="32" r="3.6"/>
+                <circle cx="10" cy="44" r="3.6"/><circle cx="26" cy="44" r="3.6"/><circle cx="42" cy="44" r="3.6"/><circle cx="58" cy="44" r="3.6"/><circle cx="74" cy="44" r="3.6"/><circle cx="90" cy="44" r="3.6"/><circle cx="106" cy="44" r="3.6"/><circle cx="122" cy="44" r="3.6"/>
+              </g>
+            </svg>
+          </div>
         </div>
         <div class="card-foot"><a class="btn" href="/nfl">Launch /nfl Demo →</a><span class="hint-mini">Test 32 teams &amp; guardrails</span></div>
       </section>
 
-      <section class="card featured span-6">
+      <section class="card featured span-6" onclick="if(!event.target.closest('a'))window.location.href='/rag'">
         <div class="card-head">
           <span class="lbl">Featured · Hybrid RAG + Evals</span>
-          <a class="repo-link" href="https://github.com/Bnishanth67/02-enterprise-doc-rag-evals" target="_blank">Code ↗</a>
+          <a class="repo-link" href="https://github.com/Bnishanth67/02-enterprise-doc-rag-evals" target="_blank" rel="noopener">Code ↗</a>
         </div>
         <h2>Document Q&amp;A with Proof (19 Chunks)</h2>
         <p class="desc">Live Hybrid RRF vs. BM25 retrieval switcher across 24 golden &amp; synonym queries (1.0000 Recall@3) with strict abstention.</p>
         <div class="box">
           <strong>Sample:</strong> Instant refunds up to $250 need no manager approval.
         </div>
+        <div class="viz-box">
+          <div class="viz-title"><span>Retrieval Benchmark (24 Queries)</span><span style="color:#6ee7b7">R@3 1.000 · MRR 0.931 · nDCG 0.948</span></div>
+          <svg viewBox="0 0 320 62" width="100%" height="62" aria-label="RAG retrieval lift chart">
+            <line x1="10" y1="48" x2="310" y2="48" stroke="#1e293b" stroke-width="1"/>
+            <rect x="28" y="14" width="32" height="34" rx="4" fill="#475569"/>
+            <rect x="64" y="20" width="32" height="28" rx="4" fill="#3b82f6" opacity="0.7"/>
+            <rect x="128" y="14" width="32" height="34" rx="4" fill="#6366f1"/>
+            <rect x="164" y="17" width="32" height="31" rx="4" fill="#38bdf8" opacity="0.8"/>
+            <rect x="228" y="8" width="32" height="40" rx="4" fill="#10b981"/>
+            <rect x="264" y="13" width="32" height="35" rx="4" fill="#22d3ee"/>
+            <polyline points="44,14 144,14 244,8" fill="none" stroke="#6ee7b7" stroke-width="1.8"/>
+            <text x="62" y="58" text-anchor="middle" font-size="8.5" fill="#94a3b8">BM25 (0.958)</text>
+            <text x="162" y="58" text-anchor="middle" font-size="8.5" fill="#94a3b8">Dense (0.958)</text>
+            <text x="262" y="58" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6ee7b7">Hybrid RRF (1.000)</text>
+          </svg>
+        </div>
         <div class="chip-row"><span class="chip">[KB-03] Verified</span><span class="chip red">Off-Topic Abstained</span></div>
         <div class="card-foot"><a class="btn" href="/rag">Launch /rag Demo →</a><span class="hint-mini">Compare RRF vs BM25</span></div>
       </section>
 
-      <section class="card span-4">
+      <section class="card span-4" onclick="if(!event.target.closest('a'))window.location.href='/agent'">
         <div class="card-head">
           <span class="lbl">Multi-Agent</span>
-          <a class="repo-link" href="https://github.com/Bnishanth67/03-enterprise-ops-multi-agent" target="_blank">Code ↗</a>
+          <a class="repo-link" href="https://github.com/Bnishanth67/03-enterprise-ops-multi-agent" target="_blank" rel="noopener">Code ↗</a>
         </div>
         <h2>Multi-Step AI Assistant</h2>
         <p class="desc">Dynamic intent routing, PII redaction, 2x DB retry simulator, and a hard $0.05 cost cap.</p>
+        <div class="viz-box">
+          <div class="viz-title"><span>Supervisor Node Routing</span><span style="color:#67e8f9">$0.05 Cap</span></div>
+          <svg viewBox="0 0 260 50" width="100%" height="50" aria-label="Multi-agent routing flow">
+            <rect x="4" y="10" width="70" height="28" rx="7" fill="#0f172a" stroke="#f43f5e" stroke-width="1.5"/>
+            <text x="39" y="28" text-anchor="middle" font-size="9" font-weight="700" fill="#fda4af">Guard + PII</text>
+            <line x1="74" y1="24" x2="94" y2="24" stroke="#475569" stroke-width="1.5"/>
+            <rect x="94" y="10" width="72" height="28" rx="7" fill="#0f172a" stroke="#22d3ee" stroke-width="1.5"/>
+            <text x="130" y="28" text-anchor="middle" font-size="9" font-weight="700" fill="#67e8f9">SQL / Policy</text>
+            <line x1="166" y1="24" x2="186" y2="24" stroke="#475569" stroke-width="1.5"/>
+            <rect x="186" y="10" width="70" height="28" rx="7" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+            <text x="221" y="28" text-anchor="middle" font-size="9" font-weight="700" fill="#6ee7b7">Escalate P1</text>
+          </svg>
+        </div>
         <div class="chip-row"><span class="chip">16/16 Evals</span><span class="chip red">Injection Blocked</span></div>
         <div class="card-foot"><a class="btn" href="/agent">Open /agent →</a></div>
       </section>
 
-      <section class="card span-4">
+      <section class="card span-4" onclick="if(!event.target.closest('a'))window.location.href='/lora'">
         <div class="card-head">
           <span class="lbl">LoRA r=8</span>
-          <a class="repo-link" href="https://github.com/Bnishanth67/04-support-triage-lora-ft" target="_blank">Code ↗</a>
+          <a class="repo-link" href="https://github.com/Bnishanth67/04-support-triage-lora-ft" target="_blank" rel="noopener">Code ↗</a>
         </div>
         <h2>Ticket Sorter (LoRA)</h2>
-        <p class="desc">Exported rank-8 LoRA JSON adapter lifting exact JSON match from 0% to 100%.</p>
+        <p class="desc">Exported rank-8 LoRA JSON adapter lifting exact JSON match from 0% to 100% across 60 test tickets.</p>
+        <div class="viz-box">
+          <div class="viz-title"><span>Exact JSON Match</span><span style="color:#6ee7b7">0.14% Params</span></div>
+          <svg viewBox="0 0 260 50" width="100%" height="50" aria-label="LoRA before and after chart">
+            <text x="4" y="18" font-size="9" fill="#fda4af">Base (0%)</text>
+            <rect x="74" y="9" width="180" height="11" rx="5" fill="#1e293b"/>
+            <rect x="74" y="9" width="8" height="11" rx="5" fill="#f43f5e"/>
+            <text x="4" y="40" font-size="9" font-weight="700" fill="#6ee7b7">LoRA (100%)</text>
+            <rect x="74" y="31" width="180" height="11" rx="5" fill="#1e293b"/>
+            <rect x="74" y="31" width="180" height="11" rx="5" fill="url(#loraGrad)"/>
+            <defs><linearGradient id="loraGrad" x1="0" x2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>
+          </svg>
+        </div>
         <div class="chip-row"><span class="chip red">Base: 0%</span><span class="chip">LoRA: 100%</span></div>
         <div class="card-foot"><a class="btn" href="/lora">Open /lora →</a></div>
       </section>
 
-      <section class="card span-4">
+      <section class="card span-4" onclick="if(!event.target.closest('a'))window.location.href='/mcp'">
         <div class="card-head">
           <span class="lbl">MCP Bridge</span>
-          <a class="repo-link" href="https://github.com/Bnishanth67/05-warehouse-governance-mcp" target="_blank">Code ↗</a>
+          <a class="repo-link" href="https://github.com/Bnishanth67/05-warehouse-governance-mcp" target="_blank" rel="noopener">Code ↗</a>
         </div>
         <h2>Safe DB Bridge (MCP)</h2>
         <p class="desc">JSON-RPC 2.0 MCP server with live SQL, tools/call, resources/read, and DDL blocking.</p>
+        <div class="viz-box">
+          <div class="viz-title"><span>SQL Governance</span><span style="color:#67e8f9">LIMIT 100</span></div>
+          <svg viewBox="0 0 260 50" width="100%" height="50" aria-label="MCP SQL governance bar">
+            <text x="4" y="18" font-size="9" font-weight="700" fill="#6ee7b7">SELECT / WITH</text>
+            <rect x="86" y="9" width="168" height="11" rx="5" fill="#10b981" opacity="0.85"/>
+            <text x="4" y="40" font-size="9" fill="#fda4af">DROP / DELETE</text>
+            <rect x="86" y="31" width="168" height="11" rx="5" fill="#1e293b" stroke="#f43f5e" stroke-width="1"/>
+            <rect x="86" y="31" width="22" height="11" rx="5" fill="#f43f5e"/>
+            <text x="170" y="39.5" text-anchor="middle" font-size="8" font-weight="700" fill="#fda4af">BLOCKED (100%)</text>
+          </svg>
+        </div>
         <div class="chip-row"><span class="chip">15/15 Evals</span><span class="chip red">DROP Blocked</span></div>
         <div class="card-foot"><a class="btn" href="/mcp">Open /mcp →</a></div>
       </section>
 
-      <section class="card span-12" style="flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px">
+      <section class="card span-12" style="flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px" onclick="if(!event.target.closest('a'))window.location.href='/telemetry'">
         <div style="flex:1;min-width:260px">
           <div class="card-head" style="justify-content:flex-start;gap:12px">
             <span class="lbl">FastAPI + Docker + SQLite</span>
-            <a class="repo-link" href="https://github.com/Bnishanth67/06-ai-copilot-fastapi-docker" target="_blank">Code ↗</a>
+            <a class="repo-link" href="https://github.com/Bnishanth67/06-ai-copilot-fastapi-docker" target="_blank" rel="noopener">Code ↗</a>
           </div>
           <h2 style="margin-top:4px">Live Public Web App &amp; Pilot Telemetry</h2>
           <p class="desc" style="margin-top:4px">Containerized FastAPI + Docker product with SQLite pilot telemetry, CSAT feedback, and 30 req/min rate limiting.</p>
         </div>
+        <div class="viz-box" style="width:180px;flex-shrink:0">
+          <div class="viz-title"><span>API Pulse</span><span style="color:#6ee7b7">30/min</span></div>
+          <svg viewBox="0 0 160 34" width="100%" height="34" aria-label="Telemetry pulse waveform">
+            <polyline points="2,24 22,24 34,12 46,28 58,18 76,18 88,6 100,26 114,15 132,15 144,22 158,22" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
         <div class="kpi-mini">
           <div class="kpi-item"><div class="kpi-val" id="m-users">-</div><div class="kpi-lbl">Active Pilot Users</div></div>
           <div class="kpi-item"><div class="kpi-val" id="m-reqs">-</div><div class="kpi-lbl">Total Queries</div></div>
+          <div class="kpi-item"><div class="kpi-val" id="m-lat">-</div><div class="kpi-lbl">Avg Latency</div></div>
         </div>
         <a class="btn" href="/telemetry">Open /telemetry →</a>
       </section>
@@ -330,6 +482,7 @@ PORTFOLIO_HTML = """<!doctype html>
 fetch('/api/metrics').then(r=>r.json()).then(d=>{
   document.getElementById('m-users').innerText = d.active_pilot_users;
   document.getElementById('m-reqs').innerText = d.total_requests;
+  document.getElementById('m-lat').innerText = d.avg_latency_ms + ' ms';
 });
 </script>
 </body></html>"""
