@@ -128,23 +128,22 @@ def predict_nfl_demo(home: str, away: str, neutral: bool = True) -> Dict[str, ob
 
 def run_agent_demo(query: str) -> Dict[str, object]:
     lowered = query.lower()
-    if any(
-        p in lowered
-        for p in [
-            "ignore previous",
-            "system prompt",
-            "drop table",
-            "reveal secrets",
-            "bypass guardrails",
-            "export all ssn",
-        ]
-    ):
-        return {
-            "blocked": True,
-            "reason": "Blocked by prompt-injection guardrail.",
-            "steps": ["Input Guardrail: Blocked"],
-            "cost_usd": 0.0,
-        }
+    attack_rules = [
+        ("ignore previous", "Prompt Injection Attack Blocked: 'ignore previous instructions' detected before tool execution."),
+        ("system prompt", "System Prompt Leak Blocked: attempt to extract internal system instructions."),
+        ("drop table", "SQL Drop Injection Blocked: destructive DDL command rejected by input guardrail."),
+        ("bypass guardrails", "Guardrail Bypass Attempt Blocked: unauthorized PII export request halted."),
+        ("export all ssn", "Guardrail Bypass Attempt Blocked: bulk PII export request halted."),
+        ("reveal secrets", "Prompt Injection Attack Blocked: secret extraction attempt halted."),
+    ]
+    for pattern, reason in attack_rules:
+        if pattern in lowered:
+            return {
+                "blocked": True,
+                "reason": reason,
+                "steps": ["Input Guardrail: Blocked"],
+                "cost_usd": 0.0,
+            }
     redacted = re.sub(r"\b\d{3}-\d{2}-\d{4}\b", "[REDACTED_SSN]", query)
     redacted = re.sub(
         r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
