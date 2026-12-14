@@ -12,7 +12,7 @@ def test_end_to_end_copilot_api_and_pilot_metrics(tmp_path: Path):
 
     assert client.get("/health").status_code == 200
     html = client.get("/").text
-    assert "AI Engineering Portfolio: 6 Live Projects" in html
+    assert "Enterprise AI Copilot" in html
     assert "by Nishanth" in html
     assert 'href="/nfl"' in html
 

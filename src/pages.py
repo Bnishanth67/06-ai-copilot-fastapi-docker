@@ -267,14 +267,14 @@ def _layout(title: str, active: str, body: str) -> str:
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title} | AI Engineering Portfolio</title>
+<title>{title} | Enterprise AI Copilot</title>
 <style>{BASE_CSS}</style>
 </head>
 <body>
 <aside class="sidebar">
   <a class="brand" href="/">
     <span class="dot"></span>
-    <div>AI Copilot Hub<div class="brand-sub">by Nishanth</div></div>
+    <div>Enterprise AI Copilot<div class="brand-sub">by Nishanth</div></div>
   </a>
   <div class="nav-sec">Workspaces</div>
   {nav_html}
@@ -302,7 +302,7 @@ def _layout(title: str, active: str, body: str) -> str:
 </aside>
 <div class="workspace">
   <main class="container">{body}</main>
-  <footer>AI Engineering Portfolio by Nishanth</footer>
+  <footer>Enterprise AI Copilot by Nishanth</footer>
 </div>
 </body></html>"""
 

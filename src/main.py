@@ -82,7 +82,7 @@ PORTFOLIO_HTML = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Engineering Portfolio: 6 Live Projects</title>
+<title>Enterprise AI Copilot | by Nishanth</title>
 <style>
   :root{
     --bg:#060913;--side:#0a0f1e;--card:#0f172a;--border:rgba(148,163,184,0.16);
@@ -202,7 +202,7 @@ PORTFOLIO_HTML = """<!doctype html>
 <aside class="sidebar">
   <a class="brand" href="/">
     <span class="dot"></span>
-    <div>AI Copilot Hub<div class="brand-sub">by Nishanth</div></div>
+    <div>Enterprise AI Copilot<div class="brand-sub">by Nishanth</div></div>
   </a>
   <div class="nav-sec">Workspaces</div>
   <a class="nav-item active" href="/">
@@ -295,9 +295,9 @@ PORTFOLIO_HTML = """<!doctype html>
   <main class="main">
     <div class="top-bar">
       <div>
-        <div class="kicker">Bento Command Deck · End-to-End Applied AI &amp; ML Systems</div>
-        <h1>AI Engineering Portfolio <span style="font-weight:400;font-size:1rem;color:var(--muted)">by Nishanth</span></h1>
-        <p class="sub">Real data, verifiable benchmarks, adversarial guardrails, and interactive FastAPI demos. Click any card or sidebar tab to test live.</p>
+        <div class="kicker">Production AI Workbench · Guardrailed Agents, RAG &amp; Analytics</div>
+        <h1>Enterprise AI Copilot <span style="font-weight:400;font-size:1rem;color:var(--muted)">by Nishanth</span></h1>
+        <p class="sub">Six production-ready AI modules running live: calibrated predictions, hybrid RAG with strict abstention, cost-capped agents, LoRA triage, and read-only SQL governance.</p>
       </div>
       <div class="top-pills">
         <span class="pill live">All 6 CI Pipelines Passing</span>
@@ -475,7 +475,7 @@ PORTFOLIO_HTML = """<!doctype html>
       </section>
     </div>
   </main>
-  <footer class="footer">AI Engineering Portfolio by Nishanth</footer>
+  <footer class="footer">Enterprise AI Copilot by Nishanth</footer>
 </div>
 
 <script>
