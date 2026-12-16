@@ -54,11 +54,11 @@ def test_all_six_dedicated_pages_render(tmp_path: Path):
     client = TestClient(app)
     for route, expected in [
         ("/nfl", "NFL Game Winner Predictor"),
-        ("/rag", "Document Q&amp;A with Proof"),
-        ("/agent", "Multi-Step AI Assistant"),
-        ("/lora", "Fine-Tuned Ticket Sorter"),
+        ("/rag", "Hybrid Search Q&amp;A Prototype"),
+        ("/agent", "Rule-Based Ops Workflow Router"),
+        ("/lora", "Support Ticket Text Classifier"),
         ("/mcp", "Safe AI Database Bridge"),
-        ("/telemetry", "Pilot Telemetry"),
+        ("/telemetry", "FastAPI Telemetry"),
     ]:
         resp = client.get(route)
         assert resp.status_code == 200
@@ -90,7 +90,7 @@ def test_interactive_demo_endpoints(tmp_path: Path):
 
     lora = client.post("/api/demo/lora", json={"text": "Snowflake timeout on BI_WH"}).json()
     assert lora["after_lora_finetuned"]["category"] == "data_warehouse"
-    assert lora["model_used"] == "Exported LoRA r=8 Adapter (JSON)"
+    assert lora["model_used"] == "TF-IDF + Low-Rank SVD + Logistic Regression"
     assert lora["confidences"]["category"] > 0.5
 
     mcp_blocked = client.post("/api/demo/mcp", json={"text": "DROP TABLE orders"}).json()
@@ -109,3 +109,33 @@ def test_interactive_demo_endpoints(tmp_path: Path):
         "/api/demo/mcp", json={"method": "resources/read", "uri": "warehouse://catalog/metrics"}
     ).json()
     assert mcp_res["allowed"] is True and len(mcp_res["sample_rows"]) == 3
+
+
+def test_sql_guard_blocks_system_tables_and_clamps_limit():
+    app = create_app()
+    client = TestClient(app)
+
+    for bad_sql in [
+        "SELECT name FROM sqlite_master",
+        "SELECT * FROM orders -- comment",
+        "SELECT * FROM orders /* comment */",
+    ]:
+        r = client.post("/api/demo/mcp", json={"text": bad_sql, "method": "tools/call", "tool": "run_guarded_sql"})
+        assert r.status_code == 200
+        assert r.json()["allowed"] is False
+
+    r_lim = client.post(
+        "/api/demo/mcp",
+        json={"text": "SELECT * FROM orders LIMIT 50000", "method": "tools/call", "tool": "run_guarded_sql"},
+    )
+    assert r_lim.status_code == 200
+    d_lim = r_lim.json()
+    assert d_lim["allowed"] is True
+    assert "LIMIT 100" in d_lim["executed_sql"]
+    assert len(d_lim["sample_rows"]) <= 100
+
+    nfl = client.post("/api/demo/nfl", json={"home": "KC", "away": "PHI", "neutral": True}).json()
+    assert nfl["model_used"] == "Calibrated Random Forest (15 features)"
+    clf = client.post("/api/demo/lora", json={"text": "URGENT: Snowflake warehouse query timed out after 300s on BI_WH"}).json()
+    assert clf["valid"] is True
+    assert clf["model_used"] == "TF-IDF + Low-Rank SVD + Logistic Regression"

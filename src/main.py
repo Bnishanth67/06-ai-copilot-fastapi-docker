@@ -229,16 +229,16 @@ PORTFOLIO_HTML = """<!doctype html>
   <a class="nav-item" href="/agent">
     <span class="nav-left">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 11 15.5"/><path d="M15.5 7.5 13 15.5"/></svg>
-      <span>Multi-Agent</span>
+      <span>Ops Router</span>
     </span>
-    <span class="nav-tag">SQL</span>
+    <span class="nav-tag">Rule</span>
   </a>
   <a class="nav-item" href="/lora">
     <span class="nav-left">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>
-      <span>LoRA Triage</span>
+      <span>Ticket Classifier</span>
     </span>
-    <span class="nav-tag">r=8</span>
+    <span class="nav-tag">ML</span>
   </a>
   <a class="nav-item" href="/mcp">
     <span class="nav-left">
@@ -295,9 +295,9 @@ PORTFOLIO_HTML = """<!doctype html>
   <main class="main">
     <div class="top-bar">
       <div>
-        <div class="kicker">Production AI Workbench · Guardrailed Agents, RAG &amp; Analytics</div>
+        <div class="kicker">Applied AI &amp; ML Workbench · Interactive Prototypes &amp; Guardrails</div>
         <h1>Enterprise AI Copilot <span style="font-weight:400;font-size:1rem;color:var(--muted)">by Nishanth</span></h1>
-        <p class="sub">Six production-ready AI modules running live: calibrated predictions, hybrid RAG with strict abstention, cost-capped agents, LoRA triage, and read-only SQL governance.</p>
+        <p class="sub">Six interactive AI and ML prototypes running live: calibrated NFL predictions, hybrid search Q&amp;A with abstention, rule-based ops routing, text classification, and read-only SQL governance.</p>
       </div>
       <div class="top-pills">
         <span class="pill live">All 6 CI Pipelines Passing</span>
@@ -354,11 +354,11 @@ PORTFOLIO_HTML = """<!doctype html>
 
       <section class="card featured span-6" onclick="if(!event.target.closest('a'))window.location.href='/rag'">
         <div class="card-head">
-          <span class="lbl">Featured · Hybrid RAG + Evals</span>
+          <span class="lbl">Featured · Hybrid Search Prototype</span>
           <a class="repo-link" href="https://github.com/Bnishanth67/02-enterprise-doc-rag-evals" target="_blank" rel="noopener">Code ↗</a>
         </div>
-        <h2>Document Q&amp;A with Proof (19 Chunks)</h2>
-        <p class="desc">Live Hybrid RRF vs. BM25 retrieval switcher across 24 golden &amp; synonym queries (1.0000 Recall@3) with strict abstention.</p>
+        <h2>Hybrid Search Q&amp;A (19 Chunks)</h2>
+        <p class="desc">Deterministic BM25 + character 3-gram RRF retrieval across 19 policy chunks (24 benchmark queries) with keyword-grounded abstention.</p>
         <div class="box">
           <strong>Sample:</strong> Instant refunds up to $250 need no manager approval.
         </div>
@@ -384,13 +384,13 @@ PORTFOLIO_HTML = """<!doctype html>
 
       <section class="card span-4" onclick="if(!event.target.closest('a'))window.location.href='/agent'">
         <div class="card-head">
-          <span class="lbl">Multi-Agent</span>
+          <span class="lbl">Rule-Based Prototype</span>
           <a class="repo-link" href="https://github.com/Bnishanth67/03-enterprise-ops-multi-agent" target="_blank" rel="noopener">Code ↗</a>
         </div>
-        <h2>Multi-Step AI Assistant</h2>
-        <p class="desc">Dynamic intent routing, PII redaction, 2x DB retry simulator, and a hard $0.05 cost cap.</p>
+        <h2>Ops Workflow Router</h2>
+        <p class="desc">Keyword intent routing, regex PII redaction, 2x DB retry simulator, and simulated token/cost budget caps.</p>
         <div class="viz-box">
-          <div class="viz-title"><span>Supervisor Node Routing</span><span style="color:#67e8f9">$0.05 Cap</span></div>
+          <div class="viz-title"><span>Rule-Based Node Routing</span><span style="color:#67e8f9">$0.05 Sim Cap</span></div>
           <svg viewBox="0 0 260 50" width="100%" height="50" aria-label="Multi-agent routing flow">
             <rect x="4" y="10" width="70" height="28" rx="7" fill="#0f172a" stroke="#f43f5e" stroke-width="1.5"/>
             <text x="39" y="28" text-anchor="middle" font-size="9" font-weight="700" fill="#fda4af">Guard + PII</text>
@@ -408,24 +408,24 @@ PORTFOLIO_HTML = """<!doctype html>
 
       <section class="card span-4" onclick="if(!event.target.closest('a'))window.location.href='/lora'">
         <div class="card-head">
-          <span class="lbl">LoRA r=8</span>
+          <span class="lbl">Text Classifier</span>
           <a class="repo-link" href="https://github.com/Bnishanth67/04-support-triage-lora-ft" target="_blank" rel="noopener">Code ↗</a>
         </div>
-        <h2>Ticket Sorter (LoRA)</h2>
-        <p class="desc">Exported rank-8 LoRA JSON adapter lifting exact JSON match from 0% to 100% across 60 test tickets.</p>
+        <h2>Support Ticket Classifier</h2>
+        <p class="desc">TF-IDF + low-rank SVD + logistic regression classifier vs. rule-based baseline on synthetic template tickets.</p>
         <div class="viz-box">
-          <div class="viz-title"><span>Exact JSON Match</span><span style="color:#6ee7b7">0.14% Params</span></div>
+          <div class="viz-title"><span>Synthetic Eval Match</span><span style="color:#6ee7b7">SVD + LogReg</span></div>
           <svg viewBox="0 0 260 50" width="100%" height="50" aria-label="LoRA before and after chart">
-            <text x="4" y="18" font-size="9" fill="#fda4af">Base (0%)</text>
+            <text x="4" y="18" font-size="9" fill="#fda4af">Rules (0%)</text>
             <rect x="74" y="9" width="180" height="11" rx="5" fill="#1e293b"/>
             <rect x="74" y="9" width="8" height="11" rx="5" fill="#f43f5e"/>
-            <text x="4" y="40" font-size="9" font-weight="700" fill="#6ee7b7">LoRA (100%)</text>
+            <text x="4" y="40" font-size="9" font-weight="700" fill="#6ee7b7">ML (100%)</text>
             <rect x="74" y="31" width="180" height="11" rx="5" fill="#1e293b"/>
             <rect x="74" y="31" width="180" height="11" rx="5" fill="url(#loraGrad)"/>
             <defs><linearGradient id="loraGrad" x1="0" x2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>
           </svg>
         </div>
-        <div class="chip-row"><span class="chip red">Base: 0%</span><span class="chip">LoRA: 100%</span></div>
+        <div class="chip-row"><span class="chip red">Rule Baseline: 0%</span><span class="chip">TF-IDF + SVD: 100%</span></div>
         <div class="card-foot"><a class="btn" href="/lora">Open /lora →</a></div>
       </section>
 
@@ -457,8 +457,8 @@ PORTFOLIO_HTML = """<!doctype html>
             <span class="lbl">FastAPI + Docker + SQLite</span>
             <a class="repo-link" href="https://github.com/Bnishanth67/06-ai-copilot-fastapi-docker" target="_blank" rel="noopener">Code ↗</a>
           </div>
-          <h2 style="margin-top:4px">Live Public Web App &amp; Pilot Telemetry</h2>
-          <p class="desc" style="margin-top:4px">Containerized FastAPI + Docker product with SQLite pilot telemetry, CSAT feedback, and 30 req/min rate limiting.</p>
+          <h2 style="margin-top:4px">FastAPI Telemetry &amp; Rate Limiter</h2>
+          <p class="desc" style="margin-top:4px">Containerized FastAPI + Docker app with SQLite request logging, CSAT feedback, and 30 req/min rate limiting.</p>
         </div>
         <div class="viz-box" style="width:180px;flex-shrink:0">
           <div class="viz-title"><span>API Pulse</span><span style="color:#6ee7b7">30/min</span></div>
@@ -467,7 +467,7 @@ PORTFOLIO_HTML = """<!doctype html>
           </svg>
         </div>
         <div class="kpi-mini">
-          <div class="kpi-item"><div class="kpi-val" id="m-users">-</div><div class="kpi-lbl">Active Pilot Users</div></div>
+          <div class="kpi-item"><div class="kpi-val" id="m-users">-</div><div class="kpi-lbl">Unique Sessions</div></div>
           <div class="kpi-item"><div class="kpi-val" id="m-reqs">-</div><div class="kpi-lbl">Total Queries</div></div>
           <div class="kpi-item"><div class="kpi-val" id="m-lat">-</div><div class="kpi-lbl">Avg Latency</div></div>
         </div>

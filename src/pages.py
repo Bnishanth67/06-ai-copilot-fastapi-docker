@@ -238,14 +238,14 @@ def _layout(title: str, active: str, body: str) -> str:
         ),
         (
             "/agent",
-            "Multi-Agent",
-            "SQL",
+            "Ops Router",
+            "Rule",
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 11 15.5"/><path d="M15.5 7.5 13 15.5"/></svg>',
         ),
         (
             "/lora",
-            "LoRA Triage",
-            "r=8",
+            "Ticket Classifier",
+            "ML",
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>',
         ),
         (
@@ -485,8 +485,8 @@ def render_rag_page() -> str:
     body = f"""
 <div class="page-head">
   <div>
-    <div class="ai-tag">Project 02 · Production RAG + 24-Query Evaluations</div>
-    <h1>Document Q&amp;A with Proof</h1>
+    <div class="ai-tag">Project 02 · Hybrid Search Q&amp;A Prototype (No External LLM)</div>
+    <h1>Hybrid Search Q&amp;A Prototype</h1>
     <p>Ask policy questions across 19 section-aware chunks and verify every answer against exact citations or abstention.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/ask',{{user_id:'rag-demo-user',query:document.getElementById('q').value,strategy:document.getElementById('strat').value}})">Copy cURL</button>
@@ -589,10 +589,10 @@ def render_agent_page() -> str:
     arch = _arch_section(
         steps=[
             ("1. Input Guardrail", "Injection + PII Redact", "#f43f5e"),
-            ("2. Supervisor Router", "Dynamic Intent Routing", "#22d3ee"),
+            ("2. Keyword Router", "Rule-Based Intent", "#22d3ee"),
             ("3. Live SQL + Retries", "Tenacity 2x Recovery", "#6366f1"),
             ("4. Conditional Escalate", "Only Open P1 >30m", "#38bdf8"),
-            ("5. Hard Cost Cap", "BudgetExceededError", "#10b981"),
+            ("5. Sim Cost Cap", "BudgetExceededError", "#10b981"),
         ],
         how_bullets=[
             "Enforces prompt-injection detection and regex PII masking (SSN, email, payment card) before any tool executes.",
@@ -604,9 +604,9 @@ def render_agent_page() -> str:
     body = f"""
 <div class="page-head">
   <div>
-    <div class="ai-tag">Project 03 · Multi-Agent Supervisor + Live Tool Trace</div>
-    <h1>Multi-Step AI Assistant</h1>
-    <p>Dynamic intent routing across database, policy, and escalation tools with retries, PII redaction, and a hard cost cap.</p>
+    <div class="ai-tag">Project 03 · Rule-Based Ops Router Prototype (No External LLM)</div>
+    <h1>Rule-Based Ops Workflow Router</h1>
+    <p>Deterministic keyword routing across SQLite, policy lookups, and escalation rules with PII masking, retry simulation, and simulated cost caps.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/demo/agent',{{text:document.getElementById('q').value,max_cost_usd:parseFloat(document.getElementById('cap').value),simulate_retry:document.getElementById('retry').checked}})">Copy cURL</button>
 </div>
@@ -716,31 +716,31 @@ run();
 
 def render_lora_page() -> str:
     guide = _guide_box(
-        "Click a <strong>Green support ticket</strong> to run live inference with the exported <strong>LoRA r=8 Adapter</strong> and compare Before vs. After JSON.",
+        "Click a <strong>Green support ticket</strong> to run live inference with the exported <strong>TF-IDF + SVD + Logistic Regression</strong> model vs. the rule-based baseline.",
         "Click a <strong>Red malformed/injection ticket</strong> to verify input validation rejects invalid tickets.",
         "Inspect the <strong>Field-by-Field Diff &amp; Confidences</strong>, <strong>60-Ticket Benchmark</strong>, and <strong>Run History</strong> below.",
     )
     arch = _arch_section(
         steps=[
-            ("1. Triage Dataset", "180 / 30 / 60 JSONL", "#22d3ee"),
-            ("2. LoRA Spec (r=8)", "0.1412% Trainable Params", "#6366f1"),
-            ("3. Adapter Training", "Low-Rank Projection", "#38bdf8"),
-            ("4. Before/After Eval", "0% -> 100% Exact Match", "#10b981"),
-            ("5. Cost Audit Log", "$0.00 Local / $0.0002 eq.", "#a855f7"),
+            ("1. Synthetic Dataset", "180 / 30 / 60 JSONL", "#22d3ee"),
+            ("2. TF-IDF + SVD", "Low-Rank Projection", "#6366f1"),
+            ("3. Linear Heads", "4 Logistic Classifiers", "#38bdf8"),
+            ("4. Synthetic Eval", "0% -> 100% Exact Match", "#10b981"),
+            ("5. JSON Export", "Zero-Dep Inference", "#a855f7"),
         ],
         how_bullets=[
             "Generated structured train/val/test JSONL splits mapping noisy enterprise tickets to category, priority, team, and escalation JSON.",
-            "Configured rank-8 LoRA (r=8, alpha=16, 2.18M / 1.54B params = 0.1412%) and lifted held-out exact JSON match from 0% to 100%.",
-            "Exported the trained TF-IDF + rank-8 projection + 4 linear heads to pure JSON (164.6 KB) for live zero-dependency inference.",
+            "Trained TF-IDF + low-rank SVD projection + 4 logistic regression heads, lifting synthetic template exact JSON match from 0% to 100%.",
+            "Exported the trained TF-IDF vocabulary, SVD projection matrix, and 4 linear heads to pure JSON (164.6 KB) for zero-dependency inference.",
         ],
-        tech_stack=["Python", "PEFT / LoRA Spec", "NumPy", "Scikit-Learn", "Joblib", "FastAPI", "Pytest"],
+        tech_stack=["Python", "TF-IDF + SVD", "NumPy", "Scikit-Learn", "Joblib", "FastAPI", "Pytest"],
     )
     body = f"""
 <div class="page-head">
   <div>
-    <div class="ai-tag">Project 04 · Exported LoRA r=8 Adapter + Cost Audit</div>
-    <h1>Fine-Tuned Ticket Sorter (LoRA)</h1>
-    <p>Live inference with our exported rank-8 LoRA adapter vs. un-tuned base zero-shot on messy support tickets.</p>
+    <div class="ai-tag">Project 04 · Supervised Text Classifier (TF-IDF + SVD + LogReg)</div>
+    <h1>Support Ticket Text Classifier</h1>
+    <p>Live inference with our exported TF-IDF + SVD + Logistic Regression classifier vs. a simple rule-based baseline on synthetic template tickets.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/demo/lora',{{text:document.getElementById('t').value}})">Copy cURL</button>
 </div>
@@ -768,15 +768,15 @@ def render_lora_page() -> str:
 <div class="grid-2-eq" style="margin-bottom:20px">
   <section class="card" style="border-top:4px solid var(--red)">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <strong>Before (Base Zero-Shot)</strong>
+      <strong>Baseline (Keyword Rules)</strong>
       <span class="badge-bad">0.0% Exact Match</span>
     </div>
     <pre class="codebox" id="before" style="margin-top:10px">{{}}</pre>
   </section>
   <section class="card" style="border-top:4px solid var(--green)">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <strong>After (LoRA Fine-Tuned r=8)</strong>
-      <span id="lora-badge" class="badge-ok">Exported LoRA r=8 Adapter (JSON)</span>
+      <strong>Classifier (TF-IDF + SVD + LogReg)</strong>
+      <span id="lora-badge" class="badge-ok">TF-IDF + SVD + LogReg</span>
     </div>
     <pre class="codebox" id="after" style="margin-top:10px">{{}}</pre>
     <div id="conf-grid" class="feat-grid" style="grid-template-columns:repeat(4,1fr);margin-top:10px"></div>
@@ -784,9 +784,9 @@ def render_lora_page() -> str:
 </div>
 <div class="grid-2-eq">
   <section class="card">
-    <div class="kpi-lbl" style="margin-bottom:8px">Before vs. After Evaluation (60 Held-Out Test Tickets)</div>
+    <div class="kpi-lbl" style="margin-bottom:8px">Synthetic Template Evaluation (60 Held-Out Tickets)</div>
     <table>
-      <thead><tr><th>Metric</th><th>Base Zero-Shot</th><th>LoRA Fine-Tuned (r=8)</th></tr></thead>
+      <thead><tr><th>Metric</th><th>Rule Baseline</th><th>TF-IDF + SVD + LogReg</th></tr></thead>
       <tbody>
         <tr><td>Category Accuracy</td><td>0.4000</td><td><strong>1.0000</strong></td></tr>
         <tr><td>Priority Accuracy</td><td>0.3000</td><td><strong>1.0000</strong></td></tr>
@@ -797,14 +797,14 @@ def render_lora_page() -> str:
     </table>
   </section>
   <section class="card">
-    <div class="kpi-lbl" style="margin-bottom:8px">Parameter Efficiency &amp; Cost Ledger</div>
+    <div class="kpi-lbl" style="margin-bottom:8px">Model Architecture &amp; Training Details</div>
     <table>
-      <thead><tr><th>Parameter / Resource</th><th>Value</th></tr></thead>
+      <thead><tr><th>Component</th><th>Value</th></tr></thead>
       <tbody>
-        <tr><td>Base Model Spec</td><td><code>Qwen/Qwen2.5-1.5B-Instruct</code> (1.54B params)</td></tr>
-        <tr><td>LoRA Config</td><td><code>r=8, alpha=16</code> (2,179,072 trainable = <strong>0.1412%</strong>)</td></tr>
-        <tr><td>Local Adapter Benchmark</td><td>0.01 min wall-clock | <strong>$0.00 actual</strong></td></tr>
-        <tr><td>Cloud A10G Reference</td><td>$0.0002 equiv. at $1.01/hr</td></tr>
+        <tr><td>Vectorizer</td><td><code>TF-IDF</code> (unigrams + bigrams)</td></tr>
+        <tr><td>Dimensionality Reduction</td><td>Low-rank SVD projection (<code>k=8</code>)</td></tr>
+        <tr><td>Classification Heads</td><td>4 Logistic Regression heads (<code>category</code>, <code>priority</code>, <code>team</code>, <code>escalate</code>)</td></tr>
+        <tr><td>Dataset Note</td><td>270 synthetic template tickets (180 train / 30 val / 60 test)</td></tr>
       </tbody>
     </table>
   </section>
@@ -823,14 +823,14 @@ async function cmp(preset){{
   const cgrid = document.getElementById('conf-grid');
   const b = document.getElementById('lora-badge');
   if(d.valid){{
-    b.className = 'badge-ok'; b.innerText = d.model_used || 'Exported LoRA r=8';
+    b.className = 'badge-ok'; b.innerText = d.model_used || 'TF-IDF + SVD + LogReg';
     const fields = ['category','priority','team','escalate'];
     cgrid.innerHTML = fields.map(f => {{
       const changed = String(d.before_zero_shot[f]) !== String(d.after_lora_finetuned[f]);
       const conf = d.confidences && d.confidences[f] ? (d.confidences[f]*100).toFixed(1) + '%' : '-';
       return '<div class="feat-item"><div class="kpi-lbl">' + f + '</div><div style="font-weight:700;font-size:.95rem;margin-top:4px">' + conf + '</div><div style="font-size:.72rem;color:' + (changed ? '#6ee7b7' : '#94a3b8') + '">' + (changed ? 'Changed vs Base' : 'Matched Base') + '</div></div>';
     }}).join('');
-    appendHistory(true, 'CLASSIFIED', text, 'After LoRA: ' + JSON.stringify(d.after_lora_finetuned));
+    appendHistory(true, 'CLASSIFIED', text, 'Classifier: ' + JSON.stringify(d.after_lora_finetuned));
   }} else {{
     b.className = 'badge-bad'; b.innerText = 'Rejected';
     cgrid.innerHTML = '';
@@ -840,7 +840,7 @@ async function cmp(preset){{
 skipNextHistory = true; cmp();
 </script>
 """
-    return _layout("Fine-Tuned Ticket Sorter (LoRA)", "/lora", body)
+    return _layout("Support Ticket Text Classifier", "/lora", body)
 
 
 def render_mcp_page() -> str:
@@ -985,15 +985,15 @@ def render_telemetry_page() -> str:
     body = f"""
 <div class="page-head">
   <div>
-    <div class="ai-tag">Project 06 · Production Deployment &amp; Live SQLite Telemetry</div>
-    <h1>Live Public Web App &amp; Pilot Telemetry</h1>
-    <p>Real-time SQLite telemetry, pilot user counts, latency, CSAT feedback, and rate-limit guardrails.</p>
+    <div class="ai-tag">Project 06 · Dockerized FastAPI Telemetry &amp; Rate Limiter</div>
+    <h1>FastAPI Telemetry &amp; Rate Limiter</h1>
+    <p>Real-time SQLite request logging, unique session counts, latency, CSAT feedback, and 30 req/min rate-limit guardrails.</p>
   </div>
   <button class="sec" onclick="copyCurl(this,'/api/ask',{{user_id:'pilot-curl',query:'What is the BI_WH query timeout?'}})">Copy cURL</button>
 </div>
 {guide}
 <div class="grid-4" style="margin-bottom:20px">
-  <div class="card"><div class="kpi-lbl">Active Pilot Users</div><div class="kpi-val" id="u">-</div></div>
+  <div class="card"><div class="kpi-lbl">Unique Sessions</div><div class="kpi-val" id="u">-</div></div>
   <div class="card"><div class="kpi-lbl">Total Queries</div><div class="kpi-val" id="q">-</div></div>
   <div class="card"><div class="kpi-lbl">Avg Latency</div><div class="kpi-val" id="l">-</div></div>
   <div class="card"><div class="kpi-lbl">Helpful Rate (CSAT)</div><div class="kpi-val" id="c">-</div></div>
@@ -1077,4 +1077,4 @@ async function testInvalidFeedback(){{
 load(false);
 </script>
 """
-    return _layout("Live Pilot Telemetry", "/telemetry", body)
+    return _layout("FastAPI Telemetry", "/telemetry", body)

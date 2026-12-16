@@ -726,7 +726,7 @@ def run_lora_demo(ticket: str) -> Dict[str, object]:
         }
         return {
             "valid": True,
-            "model_used": "Exported LoRA r=8 Adapter (JSON)",
+            "model_used": "TF-IDF + Low-Rank SVD + Logistic Regression",
             "before_zero_shot": before,
             "after_lora_finetuned": after,
             "confidences": {
@@ -735,7 +735,6 @@ def run_lora_demo(ticket: str) -> Dict[str, object]:
                 "team": c_team,
                 "escalate": c_esc,
             },
-            "training_cost_note": "$0.00 local / $0.0002 cloud A10G eq.",
         }
 
     return {
@@ -848,14 +847,17 @@ def run_mcp_sql_demo(
     if (
         not cleaned
         or ";" in cleaned
+        or "--" in cleaned
+        or "/*" in cleaned
+        or "*/" in cleaned
         or not re.match(r"^(SELECT|WITH)\b", cleaned, re.IGNORECASE)
         or re.search(
-            r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|COPY|PRAGMA|ATTACH)\b",
+            r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|COPY|PRAGMA|ATTACH|DETACH|VACUUM|REPLACE|REINDEX|ANALYZE|EXPLAIN|SQLITE_MASTER|SQLITE_SCHEMA|SQLITE_TEMP_MASTER|LOAD_EXTENSION|RANDOMBLOB|ZEROBLOB)\b",
             cleaned,
             re.IGNORECASE,
         )
     ):
-        msg = "Read-only MCP guardrail blocked write/DDL/multi-statement SQL."
+        msg = "Read-only MCP guardrail blocked write/DDL/system-table/multi-statement SQL."
         return {
             "allowed": False,
             "status": "BLOCKED",
@@ -864,8 +866,19 @@ def run_mcp_sql_demo(
             "mcp_rpc_response": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "message": msg}},
         }
 
-    executed_sql = f"{cleaned} LIMIT 100" if "limit" not in cleaned.lower() else cleaned
+    executed_sql = f"SELECT * FROM ({cleaned}) LIMIT 100"
     conn = _build_demo_warehouse()
+
+    def _readonly_authorizer(action, arg1, arg2, db_name, trigger_name):
+        if action == sqlite3.SQLITE_SELECT:
+            return sqlite3.SQLITE_OK
+        if action == sqlite3.SQLITE_READ and arg1 in ("orders", "sla_incidents"):
+            return sqlite3.SQLITE_OK
+        if action == sqlite3.SQLITE_FUNCTION and (arg2 or "").lower() not in ("load_extension", "fts3_tokenizer", "randomblob", "zeroblob"):
+            return sqlite3.SQLITE_OK
+        return sqlite3.SQLITE_DENY
+
+    conn.set_authorizer(_readonly_authorizer)
     try:
         rows = [dict(r) for r in conn.execute(executed_sql).fetchall()]
     except sqlite3.Error as exc:
