@@ -196,6 +196,8 @@ def _tokenize(text: str, expand_synonyms: bool = False) -> List[str]:
         "what", "when", "where", "which", "who", "how", "the", "for", "and",
         "are", "you", "your", "tell", "must", "with", "into", "from", "before",
         "after", "that", "this", "gets", "each", "can", "have",
+        "is", "in", "on", "at", "to", "of", "it", "as", "be", "by", "or", "an",
+        "do", "no", "if", "so", "up", "we", "my", "me",
     }
     raw = re.findall(r"[a-z0-9_]+", text.lower())
     tokens = [t for t in raw if len(t) > 1 and t not in stopwords]

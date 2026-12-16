@@ -111,7 +111,9 @@ BASE_CSS = """
 
 HISTORY_SCRIPT = """
 let runCount = 0;
+let skipNextHistory = false;
 function appendHistory(ok, label, inputText, outputText){
+  if(skipNextHistory){ skipNextHistory = false; return; }
   runCount += 1;
   const list = document.getElementById('history-list');
   const empty = document.getElementById('history-empty');
@@ -124,7 +126,7 @@ function appendHistory(ok, label, inputText, outputText){
       '<span style="font-size:.76rem;color:#94a3b8">' + new Date().toLocaleTimeString() + '</span>' +
     '</div>' +
     '<div style="color:#cbd5e1">' + escapeHtml(outputText) + '</div>';
-  list.appendChild(el);
+  list.prepend(el);
 }
 function escapeHtml(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -419,7 +421,7 @@ function runPreset(h,a,n){{
   document.getElementById('home').value = h;
   document.getElementById('away').value = a;
   document.getElementById('neutral').checked = n;
-  predict();
+  skipNextHistory = true; predict();
 }}
 async function runInvalid(h,a,n){{
   await callPredict(h, a, n);
@@ -572,7 +574,7 @@ async function ask(preset){{
   }}
   appendHistory(ok, (ok ? 'GROUNDED' : 'ABSTAINED') + ' (' + d.strategy + ')', query, d.answer);
 }}
-ask();
+skipNextHistory = true; ask();
 </script>
 """
     return _layout("Document Q&A with Proof", "/rag", body)
@@ -678,7 +680,7 @@ function runPreset(text, cap, retry){{
   document.getElementById('q').value = text;
   document.getElementById('cap').value = cap === 0.001 ? '0.0010' : '0.05';
   document.getElementById('retry').checked = !!retry;
-  run();
+  skipNextHistory = true; run();
 }}
 async function run(){{
   const text = document.getElementById('q').value;
@@ -835,7 +837,7 @@ async function cmp(preset){{
     appendHistory(false, 'REJECTED', text, d.reason);
   }}
 }}
-cmp();
+skipNextHistory = true; cmp();
 </script>
 """
     return _layout("Fine-Tuned Ticket Sorter (LoRA)", "/lora", body)
@@ -953,7 +955,7 @@ async function runMcp(method, tool, text, uri){{
     appendHistory(false, 'BLOCKED', label, d.message);
   }}
 }}
-runSql();
+skipNextHistory = true; runSql();
 </script>
 """
     return _layout("Safe AI Database Bridge (MCP)", "/mcp", body)
