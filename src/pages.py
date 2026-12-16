@@ -243,7 +243,7 @@ def _layout(title: str, active: str, body: str) -> str:
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 11 15.5"/><path d="M15.5 7.5 13 15.5"/></svg>',
         ),
         (
-            "/lora",
+            "/classifier",
             "Ticket Classifier",
             "ML",
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>',
@@ -480,7 +480,7 @@ def render_rag_page() -> str:
             "Benchmarked 4 retrieval strategies across 24 golden & synonym queries: hybrid_rrf achieved 1.0000 Recall@3 and 0.9306 MRR@5.",
             "Added stopword-filtered BM25 + RRF thresholds so unindexed/off-topic questions abstain cleanly instead of hallucinating.",
         ],
-        tech_stack=["Python", "BM25", "TF-IDF & SVD", "Hybrid RRF", "Pydantic", "FastAPI", "Pytest"],
+        tech_stack=["Python", "BM25", "TF-IDF & Cosine", "Hybrid RRF", "Pydantic", "FastAPI", "Pytest"],
     )
     body = f"""
 <div class="page-head">
@@ -714,35 +714,35 @@ run();
     return _layout("Multi-Step AI Assistant", "/agent", body)
 
 
-def render_lora_page() -> str:
+def render_classifier_page() -> str:
     guide = _guide_box(
-        "Click a <strong>Green support ticket</strong> to run live inference with the exported <strong>TF-IDF + SVD + Logistic Regression</strong> model vs. the rule-based baseline.",
+        "Click a <strong>Green support ticket</strong> to run live inference with the exported <strong>TF-IDF + Random Projection + Logistic Regression</strong> model vs. the rule-based baseline.",
         "Click a <strong>Red malformed/injection ticket</strong> to verify input validation rejects invalid tickets.",
         "Inspect the <strong>Field-by-Field Diff &amp; Confidences</strong>, <strong>60-Ticket Benchmark</strong>, and <strong>Run History</strong> below.",
     )
     arch = _arch_section(
         steps=[
             ("1. Synthetic Dataset", "180 / 30 / 60 JSONL", "#22d3ee"),
-            ("2. TF-IDF + SVD", "Low-Rank Projection", "#6366f1"),
+            ("2. TF-IDF + RandProj", "Random Projection", "#6366f1"),
             ("3. Linear Heads", "4 Logistic Classifiers", "#38bdf8"),
             ("4. Synthetic Eval", "0% -> 100% Exact Match", "#10b981"),
             ("5. JSON Export", "Zero-Dep Inference", "#a855f7"),
         ],
         how_bullets=[
-            "Generated structured train/val/test JSONL splits mapping noisy enterprise tickets to category, priority, team, and escalation JSON.",
-            "Trained TF-IDF + low-rank SVD projection + 4 logistic regression heads, lifting synthetic template exact JSON match from 0% to 100%.",
-            "Exported the trained TF-IDF vocabulary, SVD projection matrix, and 4 linear heads to pure JSON (164.6 KB) for zero-dependency inference.",
+            "Generated structured train/val/test JSONL splits from 10 synthetic templates mapping noisy enterprise tickets to category, priority, team, and escalation JSON.",
+            "Trained TF-IDF + Gaussian random projection + 4 logistic regression heads, lifting synthetic template exact JSON match from 0% to 100%.",
+            "Exported the trained TF-IDF vocabulary, random projection matrix, and 4 linear heads to pure JSON (164.6 KB) for zero-dependency inference.",
         ],
-        tech_stack=["Python", "TF-IDF + SVD", "NumPy", "Scikit-Learn", "Joblib", "FastAPI", "Pytest"],
+        tech_stack=["Python", "TF-IDF + Random Projection", "NumPy", "Scikit-Learn", "Joblib", "FastAPI", "Pytest"],
     )
     body = f"""
 <div class="page-head">
   <div>
-    <div class="ai-tag">Project 04 · Supervised Text Classifier (TF-IDF + SVD + LogReg)</div>
+    <div class="ai-tag">Project 04 · Supervised Text Classifier (TF-IDF + Random Projection + LogReg)</div>
     <h1>Support Ticket Text Classifier</h1>
-    <p>Live inference with our exported TF-IDF + SVD + Logistic Regression classifier vs. a simple rule-based baseline on synthetic template tickets.</p>
+    <p>Live inference with our exported TF-IDF + Random Projection + Logistic Regression classifier vs. a simple rule-based baseline on synthetic template tickets.</p>
   </div>
-  <button class="sec" onclick="copyCurl(this,'/api/demo/lora',{{text:document.getElementById('t').value}})">Copy cURL</button>
+  <button class="sec" onclick="copyCurl(this,'/api/demo/classifier',{{text:document.getElementById('t').value}})">Copy cURL</button>
 </div>
 {guide}
 <section class="card" style="margin-bottom:20px">
@@ -775,8 +775,8 @@ def render_lora_page() -> str:
   </section>
   <section class="card" style="border-top:4px solid var(--green)">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <strong>Classifier (TF-IDF + SVD + LogReg)</strong>
-      <span id="lora-badge" class="badge-ok">TF-IDF + SVD + LogReg</span>
+      <strong>Classifier (TF-IDF + RandProj + LogReg)</strong>
+      <span id="classifier-badge" class="badge-ok">TF-IDF + RandProj + LogReg</span>
     </div>
     <pre class="codebox" id="after" style="margin-top:10px">{{}}</pre>
     <div id="conf-grid" class="feat-grid" style="grid-template-columns:repeat(4,1fr);margin-top:10px"></div>
@@ -786,7 +786,7 @@ def render_lora_page() -> str:
   <section class="card">
     <div class="kpi-lbl" style="margin-bottom:8px">Synthetic Template Evaluation (60 Held-Out Tickets)</div>
     <table>
-      <thead><tr><th>Metric</th><th>Rule Baseline</th><th>TF-IDF + SVD + LogReg</th></tr></thead>
+      <thead><tr><th>Metric</th><th>Rule Baseline</th><th>TF-IDF + RandProj + LogReg</th></tr></thead>
       <tbody>
         <tr><td>Category Accuracy</td><td>0.4000</td><td><strong>1.0000</strong></td></tr>
         <tr><td>Priority Accuracy</td><td>0.3000</td><td><strong>1.0000</strong></td></tr>
@@ -802,9 +802,9 @@ def render_lora_page() -> str:
       <thead><tr><th>Component</th><th>Value</th></tr></thead>
       <tbody>
         <tr><td>Vectorizer</td><td><code>TF-IDF</code> (unigrams + bigrams)</td></tr>
-        <tr><td>Dimensionality Reduction</td><td>Low-rank SVD projection (<code>k=8</code>)</td></tr>
+        <tr><td>Dimensionality Reduction</td><td>Gaussian random projection (<code>k=8</code>)</td></tr>
         <tr><td>Classification Heads</td><td>4 Logistic Regression heads (<code>category</code>, <code>priority</code>, <code>team</code>, <code>escalate</code>)</td></tr>
-        <tr><td>Dataset Note</td><td>270 synthetic template tickets (180 train / 30 val / 60 test)</td></tr>
+        <tr><td>Dataset Note</td><td>270 synthetic tickets from the same 10 templates (180 train / 30 val / 60 test)</td></tr>
       </tbody>
     </table>
   </section>
@@ -816,21 +816,21 @@ def render_lora_page() -> str:
 async function cmp(preset){{
   if(preset !== undefined) document.getElementById('t').value = preset;
   const text = document.getElementById('t').value;
-  const r = await fetch('/api/demo/lora',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{text}})}});
+  const r = await fetch('/api/demo/classifier',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{text}})}});
   const d = await r.json();
-  document.getElementById('before').innerText = JSON.stringify(d.before_zero_shot, null, 2);
-  document.getElementById('after').innerText = JSON.stringify(d.after_lora_finetuned, null, 2);
+  document.getElementById('before').innerText = JSON.stringify(d.rule_baseline, null, 2);
+  document.getElementById('after').innerText = JSON.stringify(d.classifier, null, 2);
   const cgrid = document.getElementById('conf-grid');
-  const b = document.getElementById('lora-badge');
+  const b = document.getElementById('classifier-badge');
   if(d.valid){{
-    b.className = 'badge-ok'; b.innerText = d.model_used || 'TF-IDF + SVD + LogReg';
+    b.className = 'badge-ok'; b.innerText = d.model_used || 'TF-IDF + RandProj + LogReg';
     const fields = ['category','priority','team','escalate'];
     cgrid.innerHTML = fields.map(f => {{
-      const changed = String(d.before_zero_shot[f]) !== String(d.after_lora_finetuned[f]);
+      const changed = String(d.rule_baseline[f]) !== String(d.classifier[f]);
       const conf = d.confidences && d.confidences[f] ? (d.confidences[f]*100).toFixed(1) + '%' : '-';
       return '<div class="feat-item"><div class="kpi-lbl">' + f + '</div><div style="font-weight:700;font-size:.95rem;margin-top:4px">' + conf + '</div><div style="font-size:.72rem;color:' + (changed ? '#6ee7b7' : '#94a3b8') + '">' + (changed ? 'Changed vs Base' : 'Matched Base') + '</div></div>';
     }}).join('');
-    appendHistory(true, 'CLASSIFIED', text, 'Classifier: ' + JSON.stringify(d.after_lora_finetuned));
+    appendHistory(true, 'CLASSIFIED', text, 'Classifier: ' + JSON.stringify(d.classifier));
   }} else {{
     b.className = 'badge-bad'; b.innerText = 'Rejected';
     cgrid.innerHTML = '';
@@ -840,7 +840,7 @@ async function cmp(preset){{
 skipNextHistory = true; cmp();
 </script>
 """
-    return _layout("Support Ticket Text Classifier", "/lora", body)
+    return _layout("Support Ticket Text Classifier", "/classifier", body)
 
 
 def render_mcp_page() -> str:
@@ -963,13 +963,13 @@ skipNextHistory = true; runSql();
 
 def render_telemetry_page() -> str:
     guide = _guide_box(
-        "Click a <strong>Green pilot query</strong> (Thumbs Up or Thumbs Down) to fire a live <code>/api/ask</code> + CSAT call and update SQLite KPIs.",
+        "Click a <strong>Green telemetry query</strong> (Thumbs Up or Thumbs Down) to fire a live <code>/api/ask</code> + CSAT call and update SQLite KPIs.",
         "Click <strong>Burst Test (Trigger HTTP 429)</strong> or a <strong>Red invalid payload</strong> to watch rate limiting and Pydantic validation reject requests.",
         "Watch your query appear immediately in the live <strong>Recent Requests Log</strong> and <strong>Run History</strong> below.",
     )
     arch = _arch_section(
         steps=[
-            ("1. Browser / Pilot", "Interactive Web UI", "#22d3ee"),
+            ("1. Browser / Client", "Interactive Web UI", "#22d3ee"),
             ("2. Rate Limiter", "30 req/min Window", "#f43f5e"),
             ("3. FastAPI App", "Validated Pydantic API", "#6366f1"),
             ("4. SQLite Store", "Requests + CSAT Logs", "#38bdf8"),
@@ -977,7 +977,7 @@ def render_telemetry_page() -> str:
         ],
         how_bullets=[
             "Containerized the FastAPI + Uvicorn application in a non-root Docker image with built-in /health checks.",
-            "Added per-user sliding-window rate limiting (30 req/60s) and persisted live pilot user counts, latency, and CSAT feedback in SQLite.",
+            "Added per-user sliding-window rate limiting (30 req/60s) and persisted unique session counts, latency, and CSAT feedback in SQLite.",
             "Deployed via Render Blueprint (render.yaml) with CI testing and an automated 14-minute GitHub Actions keep-warm workflow.",
         ],
         tech_stack=["FastAPI", "Uvicorn", "Docker", "SQLite", "Pydantic", "Render Blueprint", "GitHub Actions", "Pytest"],

@@ -1,15 +1,15 @@
-# AI Engineering Portfolio Hub (FastAPI + Docker)
+# Enterprise AI Copilot (FastAPI + Docker)
 
-Containerized 6-project AI Engineering Portfolio Hub built with FastAPI, Docker, sliding-window rate limiting, SQLite pilot-user telemetry/CSAT tracking, and Render Blueprint deployment (`render.yaml` + 14-minute `keep-warm.yml`).
+Containerized 6-project Applied AI & ML Workbench built with FastAPI, Docker, sliding-window rate limiting, SQLite session telemetry/CSAT tracking, and Render Blueprint deployment (`render.yaml`).
 
 ## Live Routes & Demo Pages
-- `GET /`: AI Command-Center overview linking all 6 live demos and GitHub repos
-- `GET /nfl`: **1. NFL Game Winner Predictor** (32-team live Calibrated RF JSON model, 5-model benchmark, Top 5 feature importances)
-- `GET /rag`: **2. Document Q&A with Proof** (19 section-aware chunks, Hybrid RRF vs. BM25 switcher, citation & abstention gate)
-- `GET /agent`: **3. Multi-Step AI Assistant** (dynamic intent routing, PII redaction, retry simulator, `$0.05` budget cap, 16-case benchmark)
-- `GET /lora`: **4. Fine-Tuned Ticket Sorter** (exported LoRA `r=8` JSON adapter, per-field confidence scores, 60-ticket benchmark)
-- `GET /mcp`: **5. Safe AI Database Bridge** (live read-only SQLite + `tools/call` / `resources/read` + Raw JSON-RPC 2.0 Inspector)
-- `GET /telemetry`: **6. Live Pilot Telemetry** (SQLite KPIs, Thumbs-Up/Down CSAT, recent requests log, HTTP 429 burst tester)
+- `GET /`: Enterprise AI Copilot overview linking all 6 interactive prototypes and GitHub repos
+- `GET /nfl`: **NFL Game Winner Predictor** (32-team live Calibrated Random Forest JSON model, 5-model benchmark, Top 5 feature importances)
+- `GET /rag`: **Hybrid Search Q&A Prototype** (19 section-aware chunks, Hybrid RRF vs. BM25 switcher, citation & abstention gate)
+- `GET /agent`: **Rule-Based Ops Workflow Router** (keyword intent routing, regex PII redaction, retry simulator, simulated `$0.05` budget cap, 16-case benchmark)
+- `GET /classifier`: **Support Ticket Text Classifier** (TF-IDF + random projection + logistic regression JSON model, per-field confidence scores, 60-ticket synthetic template benchmark)
+- `GET /mcp`: **Safe AI Database Bridge (MCP)** (live read-only SQLite + `tools/call` / `resources/read` + Raw JSON-RPC 2.0 Inspector)
+- `GET /telemetry`: **FastAPI Telemetry & Rate Limiter** (SQLite KPIs, Thumbs-Up/Down CSAT, recent requests log, HTTP 429 burst tester)
 - `GET /health`: Docker/Render health check
 
 ## Run Locally or with Docker

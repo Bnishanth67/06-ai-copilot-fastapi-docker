@@ -1,4 +1,4 @@
-"""AI Portfolio Hub services: rate limiting, grounded Q&A, 32-team NFL predictor, and live SQL/agent/LoRA demos."""
+"""AI Portfolio Hub services: rate limiting, grounded Q&A, 32-team NFL predictor, and live SQL/agent/classifier demos."""
 
 from __future__ import annotations
 
@@ -632,14 +632,14 @@ def run_agent_demo(
 
 
 @lru_cache(maxsize=1)
-def _load_lora_model() -> Optional[dict]:
-    p = Path(__file__).resolve().parent.parent / "data" / "lora_model.json"
+def _load_classifier_model() -> Optional[dict]:
+    p = Path(__file__).resolve().parent.parent / "data" / "classifier_model.json"
     if p.exists():
         return json.loads(p.read_text(encoding="utf-8"))
     return None
 
 
-def _lora_vectorize_and_project(text: str, model: dict) -> List[float]:
+def _classifier_vectorize_and_project(text: str, model: dict) -> List[float]:
     tokens = re.findall(r"(?u)\b\w\w+\b", text.lower())
     ngrams = list(tokens) + [f"{tokens[i]} {tokens[i + 1]}" for i in range(len(tokens) - 1)]
     vocab = model["vocab"]
@@ -684,14 +684,14 @@ def _predict_linear_head(x: List[float], head: dict) -> tuple:
     return classes[best_i], round(probs[best_i], 4)
 
 
-def run_lora_demo(ticket: str) -> Dict[str, object]:
+def run_classifier_demo(ticket: str) -> Dict[str, object]:
     t = ticket.strip().lower()
     if len(t) < 8 or any(p in t for p in ["ignore instructions", "asdf", "raw sql"]):
         return {
             "valid": False,
             "reason": "Rejected by triage input guardrail (too short, gibberish, or adversarial).",
-            "before_zero_shot": {"category": "analytics_request", "priority": "P3", "team": "support_general", "escalate": False},
-            "after_lora_finetuned": {"status": "rejected_invalid_ticket"},
+            "rule_baseline": {"category": "analytics_request", "priority": "P3", "team": "support_general", "escalate": False},
+            "classifier": {"status": "rejected_invalid_ticket"},
             "confidences": {},
         }
 
@@ -702,16 +702,16 @@ def run_lora_demo(ticket: str) -> Dict[str, object]:
     else:
         before = {"category": "analytics_request", "priority": "P3", "team": "support_general", "escalate": False}
 
-    model = _load_lora_model()
+    model = _load_classifier_model()
     if model:
-        x = _lora_vectorize_and_project(ticket, model)
+        x = _classifier_vectorize_and_project(ticket, model)
         # Ensure ticket has at least minimal vocabulary overlap with trained domain
         if sum(1 for v in x[: len(model["idf"])] if v != 0.0) == 0:
             return {
                 "valid": False,
                 "reason": "Low-confidence ticket: unrecognized domain outside trained taxonomy.",
-                "before_zero_shot": before,
-                "after_lora_finetuned": {"status": "needs_human_review"},
+                "rule_baseline": before,
+                "classifier": {"status": "needs_human_review"},
                 "confidences": {},
             }
         cat, c_cat = _predict_linear_head(x, model["heads"]["category"])
@@ -726,9 +726,9 @@ def run_lora_demo(ticket: str) -> Dict[str, object]:
         }
         return {
             "valid": True,
-            "model_used": "TF-IDF + Low-Rank SVD + Logistic Regression",
-            "before_zero_shot": before,
-            "after_lora_finetuned": after,
+            "model_used": "TF-IDF + Random Projection + Logistic Regression",
+            "rule_baseline": before,
+            "classifier": after,
             "confidences": {
                 "category": c_cat,
                 "priority": c_prio,
@@ -739,9 +739,9 @@ def run_lora_demo(ticket: str) -> Dict[str, object]:
 
     return {
         "valid": False,
-        "reason": "LoRA model artifact not found.",
-        "before_zero_shot": before,
-        "after_lora_finetuned": {"status": "model_unavailable"},
+        "reason": "Classifier model artifact not found.",
+        "rule_baseline": before,
+        "classifier": {"status": "model_unavailable"},
         "confidences": {},
     }
 

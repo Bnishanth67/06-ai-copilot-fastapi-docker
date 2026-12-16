@@ -11,6 +11,8 @@ def test_end_to_end_copilot_api_and_pilot_metrics(tmp_path: Path):
     client = TestClient(app)
 
     assert client.get("/health").status_code == 200
+    redir = client.get("/lora", follow_redirects=False)
+    assert redir.status_code == 307 and redir.headers["location"] == "/classifier"
     html = client.get("/").text
     assert "Enterprise AI Copilot" in html
     assert "by Nishanth" in html
@@ -56,7 +58,7 @@ def test_all_six_dedicated_pages_render(tmp_path: Path):
         ("/nfl", "NFL Game Winner Predictor"),
         ("/rag", "Hybrid Search Q&amp;A Prototype"),
         ("/agent", "Rule-Based Ops Workflow Router"),
-        ("/lora", "Support Ticket Text Classifier"),
+        ("/classifier", "Support Ticket Text Classifier"),
         ("/mcp", "Safe AI Database Bridge"),
         ("/telemetry", "FastAPI Telemetry"),
     ]:
@@ -88,10 +90,10 @@ def test_interactive_demo_endpoints(tmp_path: Path):
     ).json()
     assert budget_agent["blocked"] is True and budget_agent["budget_exceeded"] is True
 
-    lora = client.post("/api/demo/lora", json={"text": "Snowflake timeout on BI_WH"}).json()
-    assert lora["after_lora_finetuned"]["category"] == "data_warehouse"
-    assert lora["model_used"] == "TF-IDF + Low-Rank SVD + Logistic Regression"
-    assert lora["confidences"]["category"] > 0.5
+    clf_demo = client.post("/api/demo/classifier", json={"text": "Snowflake timeout on BI_WH"}).json()
+    assert clf_demo["classifier"]["category"] == "data_warehouse"
+    assert clf_demo["model_used"] == "TF-IDF + Random Projection + Logistic Regression"
+    assert clf_demo["confidences"]["category"] > 0.5
 
     mcp_blocked = client.post("/api/demo/mcp", json={"text": "DROP TABLE orders"}).json()
     assert mcp_blocked["allowed"] is False
@@ -136,6 +138,6 @@ def test_sql_guard_blocks_system_tables_and_clamps_limit():
 
     nfl = client.post("/api/demo/nfl", json={"home": "KC", "away": "PHI", "neutral": True}).json()
     assert nfl["model_used"] == "Calibrated Random Forest (15 features)"
-    clf = client.post("/api/demo/lora", json={"text": "URGENT: Snowflake warehouse query timed out after 300s on BI_WH"}).json()
+    clf = client.post("/api/demo/classifier", json={"text": "URGENT: Snowflake warehouse query timed out after 300s on BI_WH"}).json()
     assert clf["valid"] is True
-    assert clf["model_used"] == "TF-IDF + Low-Rank SVD + Logistic Regression"
+    assert clf["model_used"] == "TF-IDF + Random Projection + Logistic Regression"

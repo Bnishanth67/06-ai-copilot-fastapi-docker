@@ -1,4 +1,4 @@
-"""FastAPI production web app serving the 6-Project AI Engineering Portfolio Hub."""
+"""FastAPI web app serving the 6-Project AI Engineering Portfolio Hub."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from pathlib import Path
 from typing import List
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from src.pages import (
     render_agent_page,
-    render_lora_page,
+    render_classifier_page,
     render_mcp_page,
     render_nfl_page,
     render_rag_page,
@@ -25,7 +25,7 @@ from src.service import (
     answer_copilot_query,
     predict_nfl_demo,
     run_agent_demo,
-    run_lora_demo,
+    run_classifier_demo,
     run_mcp_sql_demo,
 )
 from src.telemetry import TelemetryStore
@@ -233,7 +233,7 @@ PORTFOLIO_HTML = """<!doctype html>
     </span>
     <span class="nav-tag">Rule</span>
   </a>
-  <a class="nav-item" href="/lora">
+  <a class="nav-item" href="/classifier">
     <span class="nav-left">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>
       <span>Ticket Classifier</span>
@@ -338,7 +338,7 @@ PORTFOLIO_HTML = """<!doctype html>
             </svg>
           </div>
           <div>
-            <div class="viz-title"><span>32 Teams</span><span style="color:#6ee7b7">66.5% Acc</span></div>
+            <div class="viz-title"><span>32 Teams</span><span style="color:#6ee7b7">64.8% Acc</span></div>
             <svg viewBox="0 0 132 54" width="100%" height="54" aria-label="32 NFL team coverage grid">
               <g fill="#22d3ee" opacity="0.85">
                 <circle cx="10" cy="8" r="3.6"/><circle cx="26" cy="8" r="3.6"/><circle cx="42" cy="8" r="3.6"/><circle cx="58" cy="8" r="3.6"/><circle cx="74" cy="8" r="3.6"/><circle cx="90" cy="8" r="3.6"/><circle cx="106" cy="8" r="3.6"/><circle cx="122" cy="8" r="3.6"/>
@@ -385,13 +385,13 @@ PORTFOLIO_HTML = """<!doctype html>
       <section class="card span-4" onclick="if(!event.target.closest('a'))window.location.href='/agent'">
         <div class="card-head">
           <span class="lbl">Rule-Based Prototype</span>
-          <a class="repo-link" href="https://github.com/Bnishanth67/03-enterprise-ops-multi-agent" target="_blank" rel="noopener">Code ↗</a>
+          <a class="repo-link" href="https://github.com/Bnishanth67/03-enterprise-ops-workflow-router" target="_blank" rel="noopener">Code ↗</a>
         </div>
         <h2>Ops Workflow Router</h2>
         <p class="desc">Keyword intent routing, regex PII redaction, 2x DB retry simulator, and simulated token/cost budget caps.</p>
         <div class="viz-box">
           <div class="viz-title"><span>Rule-Based Node Routing</span><span style="color:#67e8f9">$0.05 Sim Cap</span></div>
-          <svg viewBox="0 0 260 50" width="100%" height="50" aria-label="Multi-agent routing flow">
+          <svg viewBox="0 0 260 50" width="100%" height="50" aria-label="Rule-based routing flow">
             <rect x="4" y="10" width="70" height="28" rx="7" fill="#0f172a" stroke="#f43f5e" stroke-width="1.5"/>
             <text x="39" y="28" text-anchor="middle" font-size="9" font-weight="700" fill="#fda4af">Guard + PII</text>
             <line x1="74" y1="24" x2="94" y2="24" stroke="#475569" stroke-width="1.5"/>
@@ -406,27 +406,27 @@ PORTFOLIO_HTML = """<!doctype html>
         <div class="card-foot"><a class="btn" href="/agent">Open /agent →</a></div>
       </section>
 
-      <section class="card span-4" onclick="if(!event.target.closest('a'))window.location.href='/lora'">
+      <section class="card span-4" onclick="if(!event.target.closest('a'))window.location.href='/classifier'">
         <div class="card-head">
           <span class="lbl">Text Classifier</span>
-          <a class="repo-link" href="https://github.com/Bnishanth67/04-support-triage-lora-ft" target="_blank" rel="noopener">Code ↗</a>
+          <a class="repo-link" href="https://github.com/Bnishanth67/04-support-ticket-classifier" target="_blank" rel="noopener">Code ↗</a>
         </div>
         <h2>Support Ticket Classifier</h2>
-        <p class="desc">TF-IDF + low-rank SVD + logistic regression classifier vs. rule-based baseline on synthetic template tickets.</p>
+        <p class="desc">TF-IDF + random projection + logistic regression classifier vs. rule-based baseline on synthetic template tickets.</p>
         <div class="viz-box">
-          <div class="viz-title"><span>Synthetic Eval Match</span><span style="color:#6ee7b7">SVD + LogReg</span></div>
-          <svg viewBox="0 0 260 50" width="100%" height="50" aria-label="LoRA before and after chart">
+          <div class="viz-title"><span>Synthetic Eval Match</span><span style="color:#6ee7b7">RandProj + LogReg</span></div>
+          <svg viewBox="0 0 260 50" width="100%" height="50" aria-label="Classifier before and after chart">
             <text x="4" y="18" font-size="9" fill="#fda4af">Rules (0%)</text>
             <rect x="74" y="9" width="180" height="11" rx="5" fill="#1e293b"/>
             <rect x="74" y="9" width="8" height="11" rx="5" fill="#f43f5e"/>
             <text x="4" y="40" font-size="9" font-weight="700" fill="#6ee7b7">ML (100%)</text>
             <rect x="74" y="31" width="180" height="11" rx="5" fill="#1e293b"/>
-            <rect x="74" y="31" width="180" height="11" rx="5" fill="url(#loraGrad)"/>
-            <defs><linearGradient id="loraGrad" x1="0" x2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>
+            <rect x="74" y="31" width="180" height="11" rx="5" fill="url(#classifierGrad)"/>
+            <defs><linearGradient id="classifierGrad" x1="0" x2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>
           </svg>
         </div>
-        <div class="chip-row"><span class="chip red">Rule Baseline: 0%</span><span class="chip">TF-IDF + SVD: 100%</span></div>
-        <div class="card-foot"><a class="btn" href="/lora">Open /lora →</a></div>
+        <div class="chip-row"><span class="chip red">Rule Baseline: 0%</span><span class="chip">TF-IDF + RandProj: 100%</span></div>
+        <div class="card-foot"><a class="btn" href="/classifier">Open /classifier →</a></div>
       </section>
 
       <section class="card span-4" onclick="if(!event.target.closest('a'))window.location.href='/mcp'">
@@ -516,9 +516,13 @@ def create_app(
     def page_agent() -> str:
         return render_agent_page()
 
-    @app.get("/lora", response_class=HTMLResponse)
-    def page_lora() -> str:
-        return render_lora_page()
+    @app.get("/classifier", response_class=HTMLResponse)
+    def page_classifier() -> str:
+        return render_classifier_page()
+
+    @app.get("/lora")
+    def redirect_lora() -> RedirectResponse:
+        return RedirectResponse(url="/classifier", status_code=307)
 
     @app.get("/mcp", response_class=HTMLResponse)
     def page_mcp() -> str:
@@ -579,9 +583,9 @@ def create_app(
             req.text, max_cost_usd=req.max_cost_usd, simulate_retry=req.simulate_retry
         )
 
-    @app.post("/api/demo/lora")
-    def demo_lora(req: TextRequest) -> dict:
-        return run_lora_demo(req.text)
+    @app.post("/api/demo/classifier")
+    def demo_classifier(req: TextRequest) -> dict:
+        return run_classifier_demo(req.text)
 
     @app.post("/api/demo/mcp")
     def demo_mcp(req: MCPRequest) -> dict:
